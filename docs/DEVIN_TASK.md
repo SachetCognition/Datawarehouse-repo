@@ -1,50 +1,84 @@
-# Migration Task Brief — Meridian Financial Group
+# Task Brief — P&C Insurance Source Estate (Ageas UK Model)
 
 ## Background
 
-Meridian Financial Group has grown by acquisition and now operates **four divisions**
-on **four different data warehouse platforms**, plus two ETL orchestration tools.
-The board has approved a consolidation project to migrate everything onto a single
-modern cloud platform (Snowflake, Databricks, or equivalent).
+The data estate has been **re-cast as a Property & Casualty insurer** modelled
+on Ageas UK, writing personal lines (Motor, Home, Travel, Pet) distributed
+through brokers, affinity partners, and price-comparison websites (PCWs).
 
-## Your Mission
+This is a **source-only** estate. Each division folder represents a distinct
+operational source system with platform-native DDL, scripts, and seed data.
+There is no target/migration layer.
 
-### Phase 1 — Assessment
+## Constraint Note
 
-1. **Inventory the estate.** Walk through each folder and catalogue:
-   - Number and type of SQL objects (tables, views, stored procedures, functions)
-   - ETL jobs and orchestration workflows
-   - Data models (star schemas, normalized, flat files)
-   - Dialect-specific SQL constructs that will need translation
+> **Original constraint relaxed:** The previous version of this document stated
+> "Do not modify anything under the source folders." That constraint has been
+> relaxed because the objective is to reshape the source folders into P&C
+> insurance domain objects. Source folders are now **in scope** for P&C DDL,
+> scripts, and seed data additions.
+>
+> Original sample objects from the assembled repos are **retained alongside**
+> the new P&C objects — they have not been deleted.
 
-2. **Identify dependencies.** Map cross-system data flows and shared dimensions.
+## Current State — Phase 1 (Source Estate)
 
-3. **Estimate complexity.** Rate each division's migration difficulty (Low / Medium / High)
-   based on volume of code, proprietary syntax, and ETL complexity.
+### Division Layout
+
+| Division | Platform | Folder | P&C Role |
+|---|---|---|---|
+| Personal Lines Policy Admin | Teradata | `teradata/` | Policy, Coverage, Vehicle, Property, Party |
+| Premium & Renewals Analytics | Oracle | `oracle/` | Premium bookings star schema |
+| Claims & Billing | SQL Server 2019 | `sqlserver/` | Claim, ClaimTransaction, Billing, Instalment |
+| Commercial Lines & Affinity | TPC-DS/Netezza | `tpcds-kit/` | Commercial premium/claims facts |
+| MDM & Party Sync | Informatica | `informatica/` | Conformed PARTY synchronisation |
+
+### Conformed Policyholder
+
+A deterministic set of 20 UK policyholders (stable `PARTY_KEY`) threads across
+all divisions. See `docs/pandc-source-mappings.md` §6 for the cross-division
+matrix showing which policyholders appear in which systems.
+
+### Key Documents
+
+- `docs/pandc-model.md` — canonical P&C domain model
+- `docs/pandc-source-mappings.md` — cross-system mapping matrix
+- `docs/ESTATE_INVENTORY.md` — original estate inventory
+
+## Phases 2-4 (Future — Not In Scope)
+
+> **Note:** Phases 2, 3, and 4 below are retained for reference only.
+> They are **not in scope** for the current P&C source re-cast.
+> No `target/` folder or consolidated model should be created.
 
 ### Phase 2 — Target Design
 
-1. **Design a unified dimensional model** that consolidates the three main warehouses
-   (Teradata, Oracle, SQL Server) into a single schema.
-
-2. **Define the ETL architecture** for the new platform — how will data flow from
-   source systems into the unified model?
-
-3. **Create a migration runbook** with step-by-step instructions for each division.
+1. Design a unified dimensional model consolidating all divisions.
+2. Define ETL architecture for the target platform.
+3. Create a migration runbook.
 
 ### Phase 3 — Migration Execution
 
-1. **Translate SQL dialects** using the lakebridge fixtures as a reference/grading rubric.
-2. **Convert ETL workflows** from SSIS/Informatica to the target platform's native tools.
-3. **Validate** using the TPC-DS queries as a cross-platform benchmark.
+1. Translate SQL dialects (lakebridge fixtures as reference).
+2. Convert ETL workflows (SSIS/Informatica → target).
+3. Validate using TPC-DS queries as cross-platform benchmark.
 
-## Deliverables
+### Phase 4 — Validation
 
-- Estate inventory document (spreadsheet or markdown)
-- Unified target schema DDL
-- Migration runbook
-- Translated SQL scripts for each division
-- Validation test results
+1. Data reconciliation between source and target.
+2. Performance benchmarking.
+3. UAT sign-off.
+
+## Deliverables (Phase 1 — Source Estate)
+
+- [x] Updated `README.md` with P&C division table
+- [x] Updated `docs/DEVIN_TASK.md` (this file) — constraint relaxed
+- [x] `docs/pandc-model.md` — canonical P&C domain model
+- [x] `docs/pandc-source-mappings.md` — cross-system mapping matrix
+- [x] P&C DDL/scripts in each division folder (via `pandc-overlay/`)
+- [x] Deterministic seed data (`pandc-overlay/seed-data/`)
+- [x] Updated `assemble.sh` to apply P&C overlay after cloning
+- [x] Updated `informatica/` with Party MDM sync flow
 
 ## Reference Materials
 

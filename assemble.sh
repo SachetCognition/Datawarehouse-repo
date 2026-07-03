@@ -74,15 +74,15 @@ full_clone() {
 
 echo ""
 echo "╔══════════════════════════════════════════════════════════════╗"
-echo "║  Meridian Financial Group — Data Estate Assembly            ║"
-echo "║  Assembling source repos into warehouse folders...          ║"
+echo "║  Ageas UK P&C Insurance — Data Estate Assembly              ║"
+echo "║  Assembling source repos + P&C overlay into divisions...    ║"
 echo "╚══════════════════════════════════════════════════════════════╝"
 echo ""
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 1. TERADATA — Retail Banking division
+# 1. TERADATA — Personal Lines Policy Administration
 # ═══════════════════════════════════════════════════════════════════════════════
-info "═══ Teradata (Retail Banking) ═══"
+info "═══ Teradata (Personal Lines Policy Admin) ═══"
 
 mkdir -p teradata/utility_scripts teradata/export_scripts
 
@@ -95,18 +95,18 @@ sparse_clone "https://github.com/Snowflake-Labs/SC.TeradataExportScripts.git" \
   "teradata/export_scripts"
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 2. ORACLE — Wealth Management division (SH schema)
+# 2. ORACLE — Premium & Renewals Analytics (SH schema re-cast)
 # ═══════════════════════════════════════════════════════════════════════════════
-info "═══ Oracle (Wealth Management) ═══"
+info "═══ Oracle (Premium & Renewals Analytics) ═══"
 
 sparse_clone "https://github.com/oracle-samples/db-sample-schemas.git" \
   "oracle" \
   "sales_history"
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 3. SQL SERVER — Insurance division
+# 3. SQL SERVER — Claims & Billing
 # ═══════════════════════════════════════════════════════════════════════════════
-info "═══ SQL Server (Insurance) ═══"
+info "═══ SQL Server (Claims & Billing) ═══"
 
 mkdir -p sqlserver/whatthehack sqlserver/ssis_project sqlserver/wwi sqlserver/ceds
 
@@ -130,17 +130,17 @@ full_clone "https://github.com/CEDStandards/CEDS-Data-Warehouse.git" \
   "sqlserver/ceds"
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 4. TPC-DS — Consumer Lending division
+# 4. TPC-DS — Commercial Lines & Affinity Partnerships
 # ═══════════════════════════════════════════════════════════════════════════════
-info "═══ TPC-DS (Consumer Lending) ═══"
+info "═══ TPC-DS (Commercial Lines & Affinity) ═══"
 
 full_clone "https://github.com/gregrahn/tpcds-kit.git" \
   "tpcds-kit"
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 5. INFORMATICA — Shared Services
+# 5. INFORMATICA — MDM & Party Synchronisation
 # ═══════════════════════════════════════════════════════════════════════════════
-info "═══ Informatica (Shared Services) ═══"
+info "═══ Informatica (MDM & Party Sync) ═══"
 
 full_clone "https://github.com/HiraShahbaz/teradata-bteq-informatica-cloud-data-migration.git" \
   "informatica"
@@ -153,6 +153,60 @@ info "═══ Lakebridge Fixtures ═══"
 sparse_clone "https://github.com/databrickslabs/lakebridge.git" \
   "lakebridge-fixtures" \
   "tests/resources/functional"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 7. P&C OVERLAY — Apply insurance domain scripts and seed data
+# ═══════════════════════════════════════════════════════════════════════════════
+info "═══ Applying P&C Insurance Overlay ═══"
+
+OVERLAY_DIR="$SCRIPT_DIR/pandc-overlay"
+
+if [ -d "$OVERLAY_DIR" ]; then
+  # Oracle — Premium & Renewals Analytics
+  if [ -d "$SCRIPT_DIR/oracle" ] && [ -d "$OVERLAY_DIR/oracle" ]; then
+    info "  Overlaying oracle/ with P&C Premium Analytics DDL..."
+    cp -a "$OVERLAY_DIR/oracle/"* "$SCRIPT_DIR/oracle/"
+  fi
+
+  # Teradata — Personal Lines Policy Admin
+  if [ -d "$SCRIPT_DIR/teradata" ] && [ -d "$OVERLAY_DIR/teradata" ]; then
+    info "  Overlaying teradata/ with P&C Policy Admin scripts..."
+    cp -a "$OVERLAY_DIR/teradata/"* "$SCRIPT_DIR/teradata/"
+  fi
+
+  # SQL Server — Claims + Billing
+  if [ -d "$SCRIPT_DIR/sqlserver" ] && [ -d "$OVERLAY_DIR/sqlserver" ]; then
+    info "  Overlaying sqlserver/ with P&C Claims & Billing DDL..."
+    cp -a "$OVERLAY_DIR/sqlserver/"* "$SCRIPT_DIR/sqlserver/"
+  fi
+
+  # TPC-DS — Commercial Lines / Affinity
+  if [ -d "$SCRIPT_DIR/tpcds-kit" ] && [ -d "$OVERLAY_DIR/tpcds-kit" ]; then
+    info "  Overlaying tpcds-kit/ with P&C Commercial Lines schema..."
+    cp -a "$OVERLAY_DIR/tpcds-kit/"* "$SCRIPT_DIR/tpcds-kit/"
+  fi
+
+  # Informatica — MDM Party Sync
+  if [ -d "$SCRIPT_DIR/informatica" ] && [ -d "$OVERLAY_DIR/informatica" ]; then
+    info "  Overlaying informatica/ with P&C Party MDM sync..."
+    cp -a "$OVERLAY_DIR/informatica/"* "$SCRIPT_DIR/informatica/"
+  fi
+
+  # Seed data — copy to each division that needs it
+  if [ -d "$OVERLAY_DIR/seed-data" ]; then
+    info "  Distributing conformed seed data to divisions..."
+    for div in teradata oracle sqlserver tpcds-kit; do
+      if [ -d "$SCRIPT_DIR/$div" ]; then
+        mkdir -p "$SCRIPT_DIR/$div/pandc-seed-data"
+        cp -a "$OVERLAY_DIR/seed-data/"* "$SCRIPT_DIR/$div/pandc-seed-data/"
+      fi
+    done
+  fi
+
+  info "P&C overlay applied."
+else
+  warn "pandc-overlay/ directory not found — skipping P&C overlay."
+fi
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Summary
@@ -170,3 +224,5 @@ for d in teradata oracle sqlserver tpcds-kit informatica lakebridge-fixtures doc
 done
 echo ""
 info "Next: see docs/DEVIN_TASK.md for the migration task brief."
+info "P&C domain model: docs/pandc-model.md"
+info "Cross-system mappings: docs/pandc-source-mappings.md"
