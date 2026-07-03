@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# assemble.sh — builds the legacy-dw-estate mono-repo from public sources.
+# assemble.sh — builds the P&C insurance data estate from public sources.
+# Re-cast as a UK P&C insurer: personal lines (Motor, Home, Travel, Pet).
 # Safe to re-run: it wipes and repopulates the content folders each time.
 #
 set -uo pipefail
@@ -38,7 +39,7 @@ copy() {
 }
 
 ###############################################################################
-# 1. Teradata estate (Retail Banking division)
+# 1. Teradata estate (Personal Lines Policy Administration)
 ###############################################################################
 log "--- Teradata ---"
 rm -rf "$ROOT/teradata/utilities" "$ROOT/teradata/embedded-shell-scripts"
@@ -52,7 +53,7 @@ copy "$WORK/td-export" "$ROOT/teradata/embedded-shell-scripts"
 rm -rf "$ROOT/teradata/embedded-shell-scripts/.git"
 
 ###############################################################################
-# 2. Oracle estate (Wealth Management division) — Sales History star schema
+# 2. Oracle estate (Premium & Renewals Analytics) — SH schema re-cast
 ###############################################################################
 log "--- Oracle ---"
 rm -rf "$ROOT/oracle/sales-history"
@@ -61,7 +62,7 @@ clone https://github.com/oracle-samples/db-sample-schemas ora sales_history
 copy "$WORK/ora/sales_history" "$ROOT/oracle/sales-history"
 
 ###############################################################################
-# 3. SQL Server estate (Insurance division) — This Old Data Warehouse + SSIS
+# 3. SQL Server estate (Claims & Billing) — This Old Data Warehouse + SSIS
 ###############################################################################
 log "--- SQL Server ---"
 rm -rf "$ROOT/sqlserver/this-old-data-warehouse" "$ROOT/sqlserver/ssis-dwh-project"
@@ -75,7 +76,7 @@ copy "$WORK/ssis" "$ROOT/sqlserver/ssis-dwh-project"
 rm -rf "$ROOT/sqlserver/ssis-dwh-project/.git"
 
 ###############################################################################
-# 4. Informatica (shared services)
+# 4. Informatica (MDM & Party Synchronisation)
 ###############################################################################
 log "--- Informatica ---"
 rm -rf "$ROOT/informatica/iics-bteq-orchestration"
@@ -100,7 +101,7 @@ copy "$WORK/ceds" "$ROOT/sqlserver/ceds-data-warehouse"
 rm -rf "$ROOT/sqlserver/ceds-data-warehouse/.git"
 
 ###############################################################################
-# 4c. TPC-DS kit — same retail schema in multiple dialects ("4th division")
+# 4c. TPC-DS kit — Commercial Lines & Affinity Partnerships
 ###############################################################################
 log "--- TPC-DS kit ---"
 rm -rf "$ROOT/tpcds-kit/kit"
@@ -119,6 +120,36 @@ clone https://github.com/databrickslabs/lakebridge lb tests/resources
 copy "$WORK/lb/tests/resources" "$ROOT/lakebridge-fixtures/resources"
 
 ###############################################################################
+# 6. P&C OVERLAY — Apply insurance domain scripts and seed data
+###############################################################################
+log "Applying P&C Insurance Overlay"
+
+OVERLAY_DIR="$ROOT/pandc-overlay"
+
+if [ -d "$OVERLAY_DIR" ]; then
+  for div in oracle teradata sqlserver tpcds-kit informatica; do
+    if [ -d "$ROOT/$div" ] && [ -d "$OVERLAY_DIR/$div" ]; then
+      log "  Overlaying $div/ with P&C scripts..."
+      cp -a "$OVERLAY_DIR/$div/"* "$ROOT/$div/"
+    fi
+  done
+
+  if [ -d "$OVERLAY_DIR/seed-data" ]; then
+    log "  Distributing conformed seed data to divisions..."
+    for div in teradata oracle sqlserver tpcds-kit; do
+      if [ -d "$ROOT/$div" ]; then
+        mkdir -p "$ROOT/$div/pandc-seed-data"
+        cp -a "$OVERLAY_DIR/seed-data/"* "$ROOT/$div/pandc-seed-data/"
+      fi
+    done
+  fi
+
+  log "P&C overlay applied."
+else
+  warn "pandc-overlay/ directory not found — skipping P&C overlay."
+fi
+
+###############################################################################
 # Done
 ###############################################################################
 log "Assembly complete. Estate summary:"
@@ -126,4 +157,6 @@ for d in teradata oracle sqlserver informatica tpcds-kit lakebridge-fixtures; do
   n=$(find "$ROOT/$d" -type f 2>/dev/null | wc -l | tr -d ' ')
   printf '  %-22s %s files\n' "$d/" "$n"
 done
-log "Next: read docs/DEVIN_TASK.md and hand the repo to your migration engineer."
+log "Next: see docs/DEVIN_TASK.md for the task brief."
+log "P&C domain model: docs/pandc-model.md"
+log "Cross-system mappings: docs/pandc-source-mappings.md"

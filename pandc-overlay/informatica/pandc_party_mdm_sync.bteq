@@ -1,0 +1,212 @@
+-- pandc_party_mdm_sync.bteq
+--
+-- Informatica IICS + BTEQ orchestration for conformed PARTY MDM feed.
+-- This script synchronises the master PARTY table across all divisions,
+-- acting as the policyholder Master Data Management (MDM) feed.
+--
+-- In production this would be triggered by an Informatica Command Task
+-- wrapping the BTEQ call via a Secure Agent.
+--
+-- Flow:
+--   1. Read master party data from Teradata (policy admin — source of truth)
+--   2. Stage into MDM staging table
+--   3. Merge/upsert into each division's party dimension
+--
+-- PARTY_KEY is the conformed key linking ALL divisions.
+
+.LOGMECH LDAP
+.LOGON ${TD_SERVER}/${TD_USER},${TD_PASS};
+
+.IF ERRORCODE <> 0 THEN .QUIT 8;
+
+DATABASE pandc_mdm;
+
+-- ============================================================================
+-- Step 1: Create/refresh MDM staging table from Policy Admin source of truth
+-- ============================================================================
+
+.SET ERRORLEVEL 3807 SEVERITY 0;
+DROP TABLE pandc_mdm.PARTY_MDM_STAGE;
+.SET ERRORLEVEL 3807 SEVERITY 8;
+
+CREATE MULTISET TABLE pandc_mdm.PARTY_MDM_STAGE AS
+(
+    SELECT
+        PARTY_KEY,
+        PARTY_REF,
+        NI_NUMBER,
+        TITLE,
+        FIRST_NAME,
+        LAST_NAME,
+        DATE_OF_BIRTH,
+        GENDER,
+        EMAIL,
+        PHONE,
+        ADDRESS_LINE_1,
+        ADDRESS_LINE_2,
+        CITY,
+        COUNTY,
+        POSTCODE,
+        COUNTRY,
+        CURRENT_TIMESTAMP(0) AS MDM_SYNC_TS
+    FROM pandc_policy_admin.DIM_PARTY
+) WITH DATA;
+
+.IF ERRORCODE <> 0 THEN .QUIT ERRORCODE;
+
+-- Validation: count staged records
+SELECT 'MDM_STAGE_COUNT' AS CHECK_NAME, COUNT(*) AS ROW_COUNT
+FROM pandc_mdm.PARTY_MDM_STAGE;
+
+.IF ERRORCODE <> 0 THEN .QUIT ERRORCODE;
+
+-- ============================================================================
+-- Step 2: Generate sync manifests for downstream divisions
+--
+-- In production these would be Informatica mappings pushing to Oracle and
+-- SQL Server via JDBC. Here we create the sync-ready extracts.
+-- ============================================================================
+
+-- Oracle Premium Analytics sync extract
+.SET ERRORLEVEL 3807 SEVERITY 0;
+DROP TABLE pandc_mdm.PARTY_SYNC_ORACLE;
+.SET ERRORLEVEL 3807 SEVERITY 8;
+
+CREATE MULTISET TABLE pandc_mdm.PARTY_SYNC_ORACLE AS
+(
+    SELECT
+        PARTY_KEY,
+        PARTY_REF,
+        NI_NUMBER,
+        TITLE,
+        FIRST_NAME,
+        LAST_NAME,
+        DATE_OF_BIRTH,
+        GENDER,
+        EMAIL,
+        PHONE,
+        ADDRESS_LINE_1,
+        ADDRESS_LINE_2,
+        CITY,
+        COUNTY,
+        POSTCODE,
+        COUNTRY,
+        MDM_SYNC_TS,
+        'ORACLE_PREMIUM_ANALYTICS' AS TARGET_DIVISION
+    FROM pandc_mdm.PARTY_MDM_STAGE
+    -- Oracle division gets 15 of 20 policyholders
+    WHERE PARTY_KEY IN (100001,100002,100003,100004,100005,100006,100007,
+                        100008,100009,100010,100012,100015,100017,100019,100020)
+) WITH DATA;
+
+.IF ERRORCODE <> 0 THEN .QUIT ERRORCODE;
+
+-- SQL Server Claims & Billing sync extract
+.SET ERRORLEVEL 3807 SEVERITY 0;
+DROP TABLE pandc_mdm.PARTY_SYNC_SQLSERVER;
+.SET ERRORLEVEL 3807 SEVERITY 8;
+
+CREATE MULTISET TABLE pandc_mdm.PARTY_SYNC_SQLSERVER AS
+(
+    SELECT
+        PARTY_KEY,
+        PARTY_REF,
+        NI_NUMBER,
+        TITLE,
+        FIRST_NAME,
+        LAST_NAME,
+        DATE_OF_BIRTH,
+        GENDER,
+        EMAIL,
+        PHONE,
+        ADDRESS_LINE_1,
+        ADDRESS_LINE_2,
+        CITY,
+        COUNTY,
+        POSTCODE,
+        COUNTRY,
+        MDM_SYNC_TS,
+        'SQLSERVER_CLAIMS_BILLING' AS TARGET_DIVISION
+    FROM pandc_mdm.PARTY_MDM_STAGE
+    -- SQL Server division gets 12 of 20 (those with claims)
+    WHERE PARTY_KEY IN (100001,100002,100003,100005,100006,100008,
+                        100009,100010,100012,100013,100017,100020)
+) WITH DATA;
+
+.IF ERRORCODE <> 0 THEN .QUIT ERRORCODE;
+
+-- TPC-DS Commercial Lines sync extract
+.SET ERRORLEVEL 3807 SEVERITY 0;
+DROP TABLE pandc_mdm.PARTY_SYNC_TPCDS;
+.SET ERRORLEVEL 3807 SEVERITY 8;
+
+CREATE MULTISET TABLE pandc_mdm.PARTY_SYNC_TPCDS AS
+(
+    SELECT
+        PARTY_KEY,
+        PARTY_REF,
+        NI_NUMBER,
+        TITLE,
+        FIRST_NAME,
+        LAST_NAME,
+        DATE_OF_BIRTH,
+        GENDER,
+        EMAIL,
+        PHONE,
+        ADDRESS_LINE_1,
+        ADDRESS_LINE_2,
+        CITY,
+        COUNTY,
+        POSTCODE,
+        COUNTRY,
+        MDM_SYNC_TS,
+        'TPCDS_COMMERCIAL_LINES' AS TARGET_DIVISION
+    FROM pandc_mdm.PARTY_MDM_STAGE
+    -- TPC-DS division gets 8 of 20
+    WHERE PARTY_KEY IN (100001,100003,100005,100009,100011,100014,100016,100019)
+) WITH DATA;
+
+.IF ERRORCODE <> 0 THEN .QUIT ERRORCODE;
+
+-- ============================================================================
+-- Step 3: Sync validation
+-- ============================================================================
+
+SELECT 'SYNC_MANIFEST_COUNTS' AS CHECK_NAME,
+       TARGET_DIVISION,
+       COUNT(*) AS ROW_COUNT
+FROM (
+    SELECT TARGET_DIVISION FROM pandc_mdm.PARTY_SYNC_ORACLE
+    UNION ALL
+    SELECT TARGET_DIVISION FROM pandc_mdm.PARTY_SYNC_SQLSERVER
+    UNION ALL
+    SELECT TARGET_DIVISION FROM pandc_mdm.PARTY_SYNC_TPCDS
+) sync_all
+GROUP BY TARGET_DIVISION
+ORDER BY TARGET_DIVISION;
+
+.IF ERRORCODE <> 0 THEN .QUIT ERRORCODE;
+
+-- ============================================================================
+-- Step 4: Cross-division overlap report
+-- ============================================================================
+
+SELECT
+    s.PARTY_KEY,
+    s.PARTY_REF,
+    s.FIRST_NAME,
+    s.LAST_NAME,
+    CASE WHEN o.PARTY_KEY IS NOT NULL THEN 'Y' ELSE 'N' END AS IN_ORACLE,
+    CASE WHEN q.PARTY_KEY IS NOT NULL THEN 'Y' ELSE 'N' END AS IN_SQLSERVER,
+    CASE WHEN t.PARTY_KEY IS NOT NULL THEN 'Y' ELSE 'N' END AS IN_TPCDS,
+    'Y' AS IN_TERADATA
+FROM pandc_mdm.PARTY_MDM_STAGE s
+LEFT JOIN pandc_mdm.PARTY_SYNC_ORACLE    o ON s.PARTY_KEY = o.PARTY_KEY
+LEFT JOIN pandc_mdm.PARTY_SYNC_SQLSERVER q ON s.PARTY_KEY = q.PARTY_KEY
+LEFT JOIN pandc_mdm.PARTY_SYNC_TPCDS     t ON s.PARTY_KEY = t.PARTY_KEY
+ORDER BY s.PARTY_KEY;
+
+.IF ERRORCODE <> 0 THEN .QUIT ERRORCODE;
+
+.LOGOFF;
+.QUIT 0;

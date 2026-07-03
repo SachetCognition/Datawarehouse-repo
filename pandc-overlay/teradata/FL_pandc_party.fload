@@ -1,0 +1,96 @@
+/*----------------------------------------------------------------------
+--
+--NAME:          FL_pandc_party.fload
+--DESCRIPTION:   FastLoad conformed party data into DIM_PARTY
+--               P&C Insurance — Personal Lines Policy Admin
+--INPUT FILE:    party_seed.csv
+--LOAD TABLE:    pandc_policy_admin.DIM_PARTY
+--
+----------------------------------------------------------------------*/
+
+SESSIONS 4;
+
+.LOGON ${TD_SERVER}/${TD_USER},${TD_PASSWORD};
+
+DATABASE pandc_policy_admin;
+
+DROP TABLE pandc_policy_admin.DIM_PARTY_ERR1;
+DROP TABLE pandc_policy_admin.DIM_PARTY_ERR2;
+
+CREATE SET TABLE pandc_policy_admin.DIM_PARTY_ERR1
+    (PARTY_KEY INTEGER, PARTY_REF VARCHAR(20), ErrorCode SMALLINT)
+    NO FALLBACK;
+
+CREATE SET TABLE pandc_policy_admin.DIM_PARTY_ERR2
+    (PARTY_KEY INTEGER, PARTY_REF VARCHAR(20), ErrorCode SMALLINT)
+    NO FALLBACK;
+
+.SET RECORD VARTEXT ","
+
+DEFINE
+    IN_PARTY_KEY         (VARCHAR(15)),
+    IN_PARTY_REF         (VARCHAR(20)),
+    IN_NI_NUMBER         (VARCHAR(12)),
+    IN_TITLE             (VARCHAR(10)),
+    IN_FIRST_NAME        (VARCHAR(40)),
+    IN_LAST_NAME         (VARCHAR(40)),
+    IN_DATE_OF_BIRTH     (VARCHAR(10)),
+    IN_GENDER            (CHAR(1)),
+    IN_EMAIL             (VARCHAR(100)),
+    IN_PHONE             (VARCHAR(25)),
+    IN_ADDRESS_LINE_1    (VARCHAR(100)),
+    IN_ADDRESS_LINE_2    (VARCHAR(100)),
+    IN_CITY              (VARCHAR(40)),
+    IN_COUNTY            (VARCHAR(40)),
+    IN_POSTCODE          (VARCHAR(10)),
+    IN_COUNTRY           (CHAR(2))
+FILE=${SEED_DATA_DIR}/party_seed.csv;
+
+SHOW;
+
+BEGIN LOADING pandc_policy_admin.DIM_PARTY
+    ERRORFILES pandc_policy_admin.DIM_PARTY_ERR1,
+               pandc_policy_admin.DIM_PARTY_ERR2;
+
+INSERT INTO pandc_policy_admin.DIM_PARTY
+(
+    PARTY_KEY,
+    PARTY_REF,
+    NI_NUMBER,
+    TITLE,
+    FIRST_NAME,
+    LAST_NAME,
+    DATE_OF_BIRTH,
+    GENDER,
+    EMAIL,
+    PHONE,
+    ADDRESS_LINE_1,
+    ADDRESS_LINE_2,
+    CITY,
+    COUNTY,
+    POSTCODE,
+    COUNTRY
+)
+VALUES
+(
+    :IN_PARTY_KEY,
+    :IN_PARTY_REF,
+    :IN_NI_NUMBER,
+    :IN_TITLE,
+    :IN_FIRST_NAME,
+    :IN_LAST_NAME,
+    CAST(:IN_DATE_OF_BIRTH AS DATE FORMAT 'YYYY-MM-DD'),
+    :IN_GENDER,
+    :IN_EMAIL,
+    :IN_PHONE,
+    :IN_ADDRESS_LINE_1,
+    :IN_ADDRESS_LINE_2,
+    :IN_CITY,
+    :IN_COUNTY,
+    :IN_POSTCODE,
+    :IN_COUNTRY
+);
+
+END LOADING;
+
+.LOGOFF;

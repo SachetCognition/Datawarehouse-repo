@@ -1,0 +1,283 @@
+.logon ${TD_SERVER}/${TD_USER},${TD_PASSWORD};
+
+/*----------------------------------------------------------------------
+--  pandc_policy_admin_ddl.bteq
+--  P&C Insurance Personal Lines Policy Administration
+--  Division: Teradata (Policy Admin)
+--  Modelled on: UK personal lines insurer
+--
+--  Creates the core policy administration tables in Teradata dialect.
+--  PARTY_KEY is the conformed key linking to all other divisions.
+----------------------------------------------------------------------*/
+
+DATABASE pandc_policy_admin;
+
+.SET ERRORLEVEL 3807 SEVERITY 0;
+
+/*---------- DIM_PARTY (conformed policyholder) ----------*/
+
+DROP TABLE pandc_policy_admin.DIM_PARTY;
+
+.SET ERRORLEVEL 3807 SEVERITY 8;
+
+CREATE SET TABLE pandc_policy_admin.DIM_PARTY ,FALLBACK ,
+    NO BEFORE JOURNAL,
+    NO AFTER JOURNAL,
+    CHECKSUM = DEFAULT,
+    DEFAULT MERGEBLOCKRATIO
+    (
+     PARTY_KEY              INTEGER         NOT NULL,
+     PARTY_REF              VARCHAR(20)     NOT NULL,
+     NI_NUMBER              VARCHAR(12),
+     TITLE                  VARCHAR(10),
+     FIRST_NAME             VARCHAR(40)     NOT NULL,
+     LAST_NAME              VARCHAR(40)     NOT NULL,
+     DATE_OF_BIRTH          DATE FORMAT 'YYYY-MM-DD' NOT NULL,
+     GENDER                 CHAR(1)         NOT NULL,
+     EMAIL                  VARCHAR(100),
+     PHONE                  VARCHAR(25),
+     ADDRESS_LINE_1         VARCHAR(100)    NOT NULL,
+     ADDRESS_LINE_2         VARCHAR(100),
+     CITY                   VARCHAR(40)     NOT NULL,
+     COUNTY                 VARCHAR(40),
+     POSTCODE               VARCHAR(10)     NOT NULL,
+     COUNTRY                CHAR(2)         DEFAULT 'GB' NOT NULL,
+     CREATED_TS             TIMESTAMP(0)    DEFAULT CURRENT_TIMESTAMP(0),
+     MODIFIED_TS            TIMESTAMP(0)    DEFAULT CURRENT_TIMESTAMP(0)
+    )
+UNIQUE PRIMARY INDEX ( PARTY_KEY );
+
+.IF ERRORCODE <> 0 THEN .GOTO SQLFAIL
+
+/*---------- DIM_PRODUCT_LINE ----------*/
+
+.SET ERRORLEVEL 3807 SEVERITY 0;
+DROP TABLE pandc_policy_admin.DIM_PRODUCT_LINE;
+.SET ERRORLEVEL 3807 SEVERITY 8;
+
+CREATE SET TABLE pandc_policy_admin.DIM_PRODUCT_LINE ,FALLBACK ,
+    NO BEFORE JOURNAL,
+    NO AFTER JOURNAL,
+    CHECKSUM = DEFAULT,
+    DEFAULT MERGEBLOCKRATIO
+    (
+     PRODUCT_LINE_CODE      VARCHAR(10)     NOT NULL,
+     PRODUCT_LINE_DESC      VARCHAR(50)     NOT NULL,
+     PRODUCT_CATEGORY       VARCHAR(30)     NOT NULL,
+     REGULATORY_CLASS       VARCHAR(20)
+    )
+UNIQUE PRIMARY INDEX ( PRODUCT_LINE_CODE );
+
+.IF ERRORCODE <> 0 THEN .GOTO SQLFAIL
+
+/*---------- DIM_CHANNEL ----------*/
+
+.SET ERRORLEVEL 3807 SEVERITY 0;
+DROP TABLE pandc_policy_admin.DIM_CHANNEL;
+.SET ERRORLEVEL 3807 SEVERITY 8;
+
+CREATE SET TABLE pandc_policy_admin.DIM_CHANNEL ,FALLBACK ,
+    NO BEFORE JOURNAL,
+    NO AFTER JOURNAL,
+    CHECKSUM = DEFAULT,
+    DEFAULT MERGEBLOCKRATIO
+    (
+     CHANNEL_CODE           VARCHAR(10)     NOT NULL,
+     CHANNEL_DESC           VARCHAR(50)     NOT NULL,
+     CHANNEL_CLASS          VARCHAR(20)     NOT NULL
+    )
+UNIQUE PRIMARY INDEX ( CHANNEL_CODE );
+
+.IF ERRORCODE <> 0 THEN .GOTO SQLFAIL
+
+/*---------- DIM_BROKER ----------*/
+
+.SET ERRORLEVEL 3807 SEVERITY 0;
+DROP TABLE pandc_policy_admin.DIM_BROKER;
+.SET ERRORLEVEL 3807 SEVERITY 8;
+
+CREATE SET TABLE pandc_policy_admin.DIM_BROKER ,FALLBACK ,
+    NO BEFORE JOURNAL,
+    NO AFTER JOURNAL,
+    CHECKSUM = DEFAULT,
+    DEFAULT MERGEBLOCKRATIO
+    (
+     BROKER_KEY             INTEGER         NOT NULL,
+     BROKER_CODE            VARCHAR(10)     NOT NULL,
+     BROKER_NAME            VARCHAR(100)    NOT NULL,
+     BROKER_TYPE            VARCHAR(20)     NOT NULL,
+     FCA_NUMBER             VARCHAR(15),
+     COMMISSION_RATE        DECIMAL(5,2),
+     ACTIVE_FLAG            CHAR(1) DEFAULT 'Y'
+    )
+UNIQUE PRIMARY INDEX ( BROKER_KEY );
+
+.IF ERRORCODE <> 0 THEN .GOTO SQLFAIL
+
+/*---------- DIM_PERIL ----------*/
+
+.SET ERRORLEVEL 3807 SEVERITY 0;
+DROP TABLE pandc_policy_admin.DIM_PERIL;
+.SET ERRORLEVEL 3807 SEVERITY 8;
+
+CREATE SET TABLE pandc_policy_admin.DIM_PERIL ,FALLBACK ,
+    NO BEFORE JOURNAL,
+    NO AFTER JOURNAL,
+    CHECKSUM = DEFAULT,
+    DEFAULT MERGEBLOCKRATIO
+    (
+     PERIL_CODE             VARCHAR(10)     NOT NULL,
+     PERIL_DESC             VARCHAR(100)    NOT NULL,
+     LOB_APPLICABLE         VARCHAR(30)
+    )
+UNIQUE PRIMARY INDEX ( PERIL_CODE );
+
+.IF ERRORCODE <> 0 THEN .GOTO SQLFAIL
+
+/*---------- DIM_DATE ----------*/
+
+.SET ERRORLEVEL 3807 SEVERITY 0;
+DROP TABLE pandc_policy_admin.DIM_DATE;
+.SET ERRORLEVEL 3807 SEVERITY 8;
+
+CREATE SET TABLE pandc_policy_admin.DIM_DATE ,FALLBACK ,
+    NO BEFORE JOURNAL,
+    NO AFTER JOURNAL,
+    CHECKSUM = DEFAULT,
+    DEFAULT MERGEBLOCKRATIO
+    (
+     DATE_KEY               DATE FORMAT 'YYYY-MM-DD' NOT NULL,
+     DAY_NAME               VARCHAR(9)     NOT NULL,
+     DAY_OF_WEEK            SMALLINT       NOT NULL,
+     DAY_OF_MONTH           SMALLINT       NOT NULL,
+     CALENDAR_WEEK          SMALLINT       NOT NULL,
+     CALENDAR_MONTH         SMALLINT       NOT NULL,
+     CALENDAR_MONTH_NAME    VARCHAR(9)     NOT NULL,
+     CALENDAR_QUARTER       SMALLINT       NOT NULL,
+     CALENDAR_YEAR          SMALLINT       NOT NULL,
+     FISCAL_YEAR            SMALLINT       NOT NULL,
+     UNDERWRITING_YEAR      SMALLINT,
+     IS_BANK_HOLIDAY        CHAR(1) DEFAULT 'N'
+    )
+UNIQUE PRIMARY INDEX ( DATE_KEY );
+
+.IF ERRORCODE <> 0 THEN .GOTO SQLFAIL
+
+/*---------- POLICY ----------*/
+
+.SET ERRORLEVEL 3807 SEVERITY 0;
+DROP TABLE pandc_policy_admin.POLICY;
+.SET ERRORLEVEL 3807 SEVERITY 8;
+
+CREATE SET TABLE pandc_policy_admin.POLICY ,FALLBACK ,
+    NO BEFORE JOURNAL,
+    NO AFTER JOURNAL,
+    CHECKSUM = DEFAULT,
+    DEFAULT MERGEBLOCKRATIO
+    (
+     POLICY_KEY             INTEGER         NOT NULL,
+     POLICY_NUMBER          VARCHAR(20)     NOT NULL,
+     PARTY_KEY              INTEGER         NOT NULL,
+     PRODUCT_LINE_CODE      VARCHAR(10)     NOT NULL,
+     INCEPTION_DATE         DATE FORMAT 'YYYY-MM-DD' NOT NULL,
+     EXPIRY_DATE            DATE FORMAT 'YYYY-MM-DD' NOT NULL,
+     RENEWAL_COUNT          SMALLINT        DEFAULT 0,
+     STATUS                 VARCHAR(10)     NOT NULL,
+     CHANNEL_CODE           VARCHAR(10)     NOT NULL,
+     BROKER_KEY             INTEGER,
+     ANNUAL_PREMIUM         DECIMAL(12,2)   NOT NULL,
+     IPT_AMOUNT             DECIMAL(10,2)   NOT NULL,
+     UNDERWRITING_YEAR      SMALLINT        NOT NULL,
+     CREATED_TS             TIMESTAMP(0)    DEFAULT CURRENT_TIMESTAMP(0),
+     MODIFIED_TS            TIMESTAMP(0)    DEFAULT CURRENT_TIMESTAMP(0)
+    )
+UNIQUE PRIMARY INDEX ( POLICY_KEY );
+
+.IF ERRORCODE <> 0 THEN .GOTO SQLFAIL
+
+/*---------- COVERAGE ----------*/
+
+.SET ERRORLEVEL 3807 SEVERITY 0;
+DROP TABLE pandc_policy_admin.COVERAGE;
+.SET ERRORLEVEL 3807 SEVERITY 8;
+
+CREATE SET TABLE pandc_policy_admin.COVERAGE ,FALLBACK ,
+    NO BEFORE JOURNAL,
+    NO AFTER JOURNAL,
+    CHECKSUM = DEFAULT,
+    DEFAULT MERGEBLOCKRATIO
+    (
+     COVERAGE_KEY           INTEGER         NOT NULL,
+     POLICY_KEY             INTEGER         NOT NULL,
+     SECTION_CODE           VARCHAR(20)     NOT NULL,
+     SECTION_DESC           VARCHAR(100),
+     COVER_START_DATE       DATE FORMAT 'YYYY-MM-DD',
+     COVER_END_DATE         DATE FORMAT 'YYYY-MM-DD',
+     SUM_INSURED            DECIMAL(14,2),
+     EXCESS_AMOUNT          DECIMAL(10,2),
+     SECTION_PREMIUM        DECIMAL(10,2)
+    )
+UNIQUE PRIMARY INDEX ( COVERAGE_KEY );
+
+.IF ERRORCODE <> 0 THEN .GOTO SQLFAIL
+
+/*---------- VEHICLE (Motor insured object) ----------*/
+
+.SET ERRORLEVEL 3807 SEVERITY 0;
+DROP TABLE pandc_policy_admin.VEHICLE;
+.SET ERRORLEVEL 3807 SEVERITY 8;
+
+CREATE SET TABLE pandc_policy_admin.VEHICLE ,FALLBACK ,
+    NO BEFORE JOURNAL,
+    NO AFTER JOURNAL,
+    CHECKSUM = DEFAULT,
+    DEFAULT MERGEBLOCKRATIO
+    (
+     VEHICLE_KEY            INTEGER         NOT NULL,
+     POLICY_KEY             INTEGER         NOT NULL,
+     VRN                    VARCHAR(15)     NOT NULL,
+     MAKE                   VARCHAR(30)     NOT NULL,
+     MODEL                  VARCHAR(30)     NOT NULL,
+     YEAR_OF_MANUFACTURE    SMALLINT        NOT NULL,
+     ABI_CODE               VARCHAR(10),
+     ENGINE_CC              SMALLINT,
+     FUEL_TYPE              VARCHAR(10),
+     ESTIMATED_VALUE        DECIMAL(10,2),
+     KEEPER_PARTY_KEY       INTEGER
+    )
+UNIQUE PRIMARY INDEX ( VEHICLE_KEY );
+
+.IF ERRORCODE <> 0 THEN .GOTO SQLFAIL
+
+/*---------- PROPERTY (Home insured object) ----------*/
+
+.SET ERRORLEVEL 3807 SEVERITY 0;
+DROP TABLE pandc_policy_admin.PROPERTY;
+.SET ERRORLEVEL 3807 SEVERITY 8;
+
+CREATE SET TABLE pandc_policy_admin.PROPERTY ,FALLBACK ,
+    NO BEFORE JOURNAL,
+    NO AFTER JOURNAL,
+    CHECKSUM = DEFAULT,
+    DEFAULT MERGEBLOCKRATIO
+    (
+     PROPERTY_KEY           INTEGER         NOT NULL,
+     POLICY_KEY             INTEGER         NOT NULL,
+     ADDRESS_LINE_1         VARCHAR(100)    NOT NULL,
+     POSTCODE               VARCHAR(10)     NOT NULL,
+     PROPERTY_TYPE          VARCHAR(20),
+     YEAR_BUILT             SMALLINT,
+     NUM_BEDROOMS           SMALLINT,
+     REBUILD_VALUE          DECIMAL(12,2),
+     CONTENTS_VALUE         DECIMAL(12,2),
+     FLOOD_RISK_BAND        VARCHAR(5)
+    )
+UNIQUE PRIMARY INDEX ( PROPERTY_KEY );
+
+.IF ERRORCODE <> 0 THEN .GOTO SQLFAIL
+
+.LABEL NORMALEOJ
+.QUIT 0
+
+.LABEL SQLFAIL
+.QUIT ERRORCODE

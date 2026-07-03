@@ -1,67 +1,103 @@
-# Legacy Data Warehouse Estate — Migration Playground
+# P&C Insurance Source Data Estate
 
-A synthetic "enterprise data estate" assembled from public open-source repos, designed as a
-realistic playground for **multi-warehouse consolidation and migration** to modern platforms
-(Snowflake, Databricks, etc.).
+A synthetic **Property & Casualty insurance source-system landscape** assembled
+from public open-source repos, re-cast to represent a UK personal-lines insurer
+writing Motor, Home, Travel, and Pet products, distributed through brokers,
+affinity partners, and price-comparison websites.
+
+> **Source-only estate.** This repo models the messy reality of a multi-platform
+> insurer's source systems. There is no target/migration layer — each division
+> folder represents a distinct operational system with its own platform dialect.
 
 ## The scenario
 
-Fictional company **Meridian Financial Group** has grown by acquisition. It now runs
-**three divisions on three different warehouse stacks**, plus two ETL tools:
+A fictional **UK P&C insurer** operates on multiple legacy platforms
+acquired through growth and M&A. A **conformed policyholder** (`PARTY_KEY`)
+threads across all divisions so the same person can appear as a policyholder
+in one system, a claimant in another, and a premium record in a third.
 
-| Division | Platform | ETL / Orchestration | Folder |
+| Division | Platform | P&C Role | Folder |
 |---|---|---|---|
-| Retail Banking (acquired 2009) | Teradata | BTEQ / MLOAD / FLOAD embedded in shell scripts | `teradata/` |
-| Wealth Management (acquired 2014) | Oracle | PL/SQL packages, star-schema DW (Sales History) | `oracle/` |
-| Insurance (organic) | SQL Server 2019 | SSIS packages + T-SQL stored procedures | `sqlserver/` |
-| Consumer Lending (acquired 2021) | Netezza-style (TPC-DS) | 99 analytical queries, multi-dialect templates | `tpcds-kit/` |
-| Shared services | Informatica | PowerCenter / IICS mappings | `informatica/` |
-
-**The mission:** assess the estate, design a unified target dimensional model, and migrate
-everything to a single modern platform — consolidating the three warehouses into one.
+| Personal Lines Policy Admin | Teradata | Policy, Coverage, Vehicle, Property, Party | `teradata/` |
+| Premium & Renewals Analytics | Oracle | Premium bookings star schema (SH re-cast) | `oracle/` |
+| Claims & Billing | SQL Server 2019 | Claim, ClaimTransaction, BillingAccount, Instalment | `sqlserver/` |
+| Commercial Lines & Affinity | Netezza-style (TPC-DS) | Commercial premium/claims facts | `tpcds-kit/` |
+| MDM & Party Synchronisation | Informatica | Conformed PARTY sync across divisions | `informatica/` |
 
 ## Getting started
 
 ```bash
-./assemble.sh          # clones all source repos and populates the folders
+./assemble.sh          # clones source repos + applies P&C overlay
 ```
 
-Requires: `git` (2.25+ for sparse checkout), `bash`. Run time: ~2-5 min depending on connection.
+Requires: `git` (2.25+ for sparse checkout), `bash`. Run time: ~2-5 min.
 
-After assembly, see `docs/DEVIN_TASK.md` for a ready-to-use task brief you can hand to an
-AI software engineer (or a human one).
+After assembly each division folder contains the original sample objects
+**plus** P&C-shaped DDL, scripts, and seed data in the platform-native dialect.
+
+## P&C domain documentation
+
+- `docs/pandc-model.md` — canonical domain model (Party, Policy, Coverage, Claim, etc.)
+- `docs/pandc-source-mappings.md` — cross-system mapping matrix + conformed policyholder overlap
+- `docs/pandc-source-brief.md` — task brief and constraint notes
+- `docs/ESTATE_INVENTORY.md` — original estate inventory
 
 ## What lands where
 
-- `teradata/` — BTEQ/FastLoad/MultiLoad utility scripts, shell scripts with embedded BTEQ/MLOAD
-  (the messy real-world pattern), plus extraction helper tooling
-- `oracle/` — Oracle's official Sales History (SH) sample schema: a proper star-schema DW with
-  DDL, constraints, and PL/SQL
-- `sqlserver/` — Microsoft's "This Old Data Warehouse" hack assets (WideWorldImportersDW +
-  SSIS + stored procedures), the official WideWorldImporters and AdventureWorks samples,
-  an extra SSIS project, and the large real-world CEDS education data warehouse
-- `tpcds-kit/` — the TPC-DS schema, data generator, and 99 queries with per-dialect
-  templates (Netezza, Oracle, SQL Server, ANSI) — the "fourth acquired division"
-- `informatica/` — sample Informatica/IICS + BTEQ orchestration project
-- `lakebridge-fixtures/` — Databricks Lakebridge test fixtures: thousands of small dialect-tagged
-  SQL files (Teradata, T-SQL, Oracle, Snowflake, Presto, ...) with expected Databricks SQL
-  translations — useful as both extra source material and a grading rubric
-- `docs/` — estate inventory, task brief, and migration notes
+- `teradata/` — BTEQ/FastLoad/MultiLoad scripts (original patterns retained) **plus**
+  P&C Policy Admin DDL (`pandc_policy_admin_ddl.bteq`), MultiLoad policy loader
+  (`ML_pandc_policy.mld`), FastLoad party loader (`FL_pandc_party.fload`),
+  and shell-embedded BTEQ seed script (`load_pandc_policy_admin.ksh`)
+- `oracle/` — Oracle SH sample schema (retained) **plus** P&C star-schema DDL
+  (`pandc_premium_analytics_create.sql`) mapping SALES→FACT_PREMIUM_BOOKING,
+  CUSTOMERS→DIM_POLICYHOLDER, etc., with seed data inserts
+- `sqlserver/` — WideWorldImporters, CEDS, SSIS packages (retained) **plus**
+  P&C Claims & Billing DDL (`pandc_claims_billing_ddl.sql`) with T-SQL stored
+  procedures, views, and seed data (`pandc_seed_reference_data.sql`)
+- `tpcds-kit/` — TPC-DS schema, generator, 99 queries (retained) **plus**
+  P&C Commercial Lines schema (`pandc_commercial_lines.sql`) re-casting
+  store_sales→FACT_COMMERCIAL_PREMIUM, store_returns→FACT_COMMERCIAL_CLAIM
+- `informatica/` — Informatica/BTEQ orchestration (retained) **plus** P&C
+  Party MDM sync script (`pandc_party_mdm_sync.bteq`) that synchronises
+  conformed PARTY_KEY across all divisions
+- `pandc-overlay/` — **source of truth** for all P&C scripts and seed data.
+  `assemble.sh` copies these into division folders after cloning the sample repos.
+  Edit P&C content here, not in the division folders (overlay overwrites on re-run)
+- `lakebridge-fixtures/` — Databricks Lakebridge dialect translation fixtures
+- `docs/` — domain model, mapping matrix, task briefs
+
+## Conformed policyholder
+
+20 deterministic, seeded UK policyholders are shared across divisions:
+
+- **All 20** in Teradata (Policy Admin — source of truth)
+- **15** in Oracle (Premium Analytics)
+- **12** in SQL Server (Claims & Billing)
+- **8** in TPC-DS (Commercial Lines)
+
+Overlap breakdown:
+
+- **4** appear in all four divisions (Thompson, Brown, Taylor, Roberts)
+- **8** appear in exactly 3 divisions
+- **7** appear in exactly 2 divisions
+- **1** appears in Teradata only (policy admin, no analytics/claims/commercial)
+
+See `docs/pandc-source-mappings.md` §6 for the full cross-division matrix.
 
 ## Source repos (all public)
 
-| Repo | License check | Used for |
+| Repo | License | Used for |
 |---|---|---|
-| [databrickslabs/lakebridge](https://github.com/databrickslabs/lakebridge) | Databricks Labs license | dialect fixtures |
-| [microsoft/WhatTheHack](https://github.com/microsoft/WhatTheHack) (hack 019) | MIT | SQL Server + SSIS estate |
 | [oracle-samples/db-sample-schemas](https://github.com/oracle-samples/db-sample-schemas) | UPL | Oracle SH schema |
 | [ptripa0/teradata_utilities_sample_scripts](https://github.com/ptripa0/teradata_utilities_sample_scripts) | (check repo) | BTEQ/FLOAD/MLOAD samples |
-| [Snowflake-Labs/SC.TeradataExportScripts](https://github.com/Snowflake-Labs/SC.TeradataExportScripts) | Apache-2.0 | embedded-BTEQ shell patterns + extractors |
+| [Snowflake-Labs/SC.TeradataExportScripts](https://github.com/Snowflake-Labs/SC.TeradataExportScripts) | Apache-2.0 | Embedded-BTEQ shell patterns |
 | [HiraShahbaz/teradata-bteq-informatica-cloud-data-migration](https://github.com/HiraShahbaz/teradata-bteq-informatica-cloud-data-migration) | (check repo) | Informatica + BTEQ orchestration |
-| [RanaGaballah/DataWareHouse_SSIS](https://github.com/RanaGaballah/DataWareHouse_SSIS) | (check repo) | additional SSIS project |
+| [microsoft/WhatTheHack](https://github.com/microsoft/WhatTheHack) (hack 019) | MIT | SQL Server + SSIS estate |
 | [microsoft/sql-server-samples](https://github.com/microsoft/sql-server-samples) | MIT | WideWorldImporters + AdventureWorks |
-| [CEDStandards/CEDS-Data-Warehouse](https://github.com/CEDStandards/CEDS-Data-Warehouse) | Apache-2.0 | large real-world T-SQL DW |
-| [gregrahn/tpcds-kit](https://github.com/gregrahn/tpcds-kit) | TPC EULA (benchmark kit) | multi-dialect schema + 99 queries |
+| [RanaGaballah/DataWareHouse_SSIS](https://github.com/RanaGaballah/DataWareHouse_SSIS) | (check repo) | Additional SSIS project |
+| [CEDStandards/CEDS-Data-Warehouse](https://github.com/CEDStandards/CEDS-Data-Warehouse) | Apache-2.0 | Large real-world T-SQL DW |
+| [gregrahn/tpcds-kit](https://github.com/gregrahn/tpcds-kit) | TPC EULA | Multi-dialect schema + 99 queries |
+| [databrickslabs/lakebridge](https://github.com/databrickslabs/lakebridge) | Databricks Labs | Dialect translation fixtures |
 
-> Note: this is for internal demo/experimentation. If you plan to publish the assembled repo
-> publicly, verify each source repo's license terms first.
+> Note: for internal demo/experimentation. Verify each source repo's license
+> terms before publishing the assembled repo.

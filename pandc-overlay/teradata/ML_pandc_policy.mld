@@ -1,0 +1,96 @@
+/*----------------------------------------------------------------------
+--
+--NAME:          ML_pandc_policy.mld
+--DESCRIPTION:   MultiLoad policy data into POLICY table
+--               P&C Insurance — Personal Lines Policy Admin
+--INPUT FILE:    policy_seed.csv
+--LOAD TABLE:    pandc_policy_admin.POLICY
+--
+----------------------------------------------------------------------*/
+
+.LOGTABLE pandc_policy_admin.POLICY_LG;
+
+.LOGON ${TD_SERVER}/${TD_USER},${TD_PASSWORD};
+
+DATABASE pandc_policy_admin;
+
+DROP TABLE pandc_policy_admin.POLICY_WT ;
+DROP TABLE pandc_policy_admin.POLICY_E1 ;
+DROP TABLE pandc_policy_admin.POLICY_E2 ;
+
+.BEGIN IMPORT MLOAD
+    TABLES
+        pandc_policy_admin.POLICY
+    WORKTABLES
+        pandc_policy_admin.POLICY_WT
+    ERRORTABLES
+        pandc_policy_admin.POLICY_E1
+        pandc_policy_admin.POLICY_E2
+
+    SESSIONS 12
+
+    TENACITY 4
+    SLEEP 5 ;
+
+.LAYOUT policy_layout
+;
+
+.FIELD POLICY_KEY              *  VARCHAR(15);
+.FIELD POLICY_NUMBER           *  VARCHAR(20);
+.FIELD PARTY_KEY               *  VARCHAR(15);
+.FIELD PRODUCT_LINE_CODE       *  VARCHAR(10);
+.FIELD INCEPTION_DATE          *  VARCHAR(10);
+.FIELD EXPIRY_DATE             *  VARCHAR(10);
+.FIELD RENEWAL_COUNT           *  VARCHAR(5);
+.FIELD STATUS                  *  VARCHAR(10);
+.FIELD CHANNEL_CODE            *  VARCHAR(10);
+.FIELD BROKER_KEY              *  VARCHAR(15);
+.FIELD ANNUAL_PREMIUM          *  VARCHAR(14);
+.FIELD IPT_AMOUNT              *  VARCHAR(14);
+.FIELD UNDERWRITING_YEAR       *  VARCHAR(4);
+
+.DML LABEL DML_policy;
+
+ INSERT INTO pandc_policy_admin.POLICY
+(
+    POLICY_KEY,
+    POLICY_NUMBER,
+    PARTY_KEY,
+    PRODUCT_LINE_CODE,
+    INCEPTION_DATE,
+    EXPIRY_DATE,
+    RENEWAL_COUNT,
+    STATUS,
+    CHANNEL_CODE,
+    BROKER_KEY,
+    ANNUAL_PREMIUM,
+    IPT_AMOUNT,
+    UNDERWRITING_YEAR
+)
+   VALUES
+(
+    :POLICY_KEY,
+    :POLICY_NUMBER,
+    :PARTY_KEY,
+    :PRODUCT_LINE_CODE,
+    CAST(:INCEPTION_DATE AS DATE FORMAT 'YYYY-MM-DD'),
+    CAST(:EXPIRY_DATE AS DATE FORMAT 'YYYY-MM-DD'),
+    :RENEWAL_COUNT,
+    :STATUS,
+    :CHANNEL_CODE,
+    NULLIF(:BROKER_KEY,''),
+    :ANNUAL_PREMIUM,
+    :IPT_AMOUNT,
+    :UNDERWRITING_YEAR
+);
+
+
+.IMPORT
+    INFILE ${SEED_DATA_DIR}/policy_seed.csv
+    FORMAT VARTEXT ','
+
+LAYOUT policy_layout
+APPLY DML_policy ;
+
+.END MLOAD;
+.LOGOFF;
