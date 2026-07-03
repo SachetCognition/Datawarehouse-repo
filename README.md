@@ -75,8 +75,14 @@ After assembly each division folder contains the original sample objects
 - **12** in SQL Server (Claims & Billing)
 - **8** in TPC-DS (Commercial Lines)
 
-4 policyholders appear in **all four** divisions. See
-`docs/pandc-source-mappings.md` §6 for the full cross-division matrix.
+Overlap breakdown:
+
+- **4** appear in all four divisions (Thompson, Brown, Taylor, Roberts)
+- **8** appear in exactly 3 divisions
+- **7** appear in exactly 2 divisions
+- **1** appears in Teradata only (policy admin, no analytics/claims/commercial)
+
+See `docs/pandc-source-mappings.md` §6 for the full cross-division matrix.
 
 ## Source repos (all public)
 
