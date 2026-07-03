@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P&amp;C Insurance Estate — Consolidation Blueprint</title>
+<style>
+/* ── Reset & base ─────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;line-height:1.6;
+     max-width:1140px;margin:0 auto;padding:2rem 1.5rem;background:#fff;color:#1a1a1a}
+
+/* ── Typography ───────────────────────────────────────────── */
+h1{font-size:1.9rem;border-bottom:3px solid #1a1a1a;padding-bottom:.5rem;margin-bottom:1.5rem}
+h2{font-size:1.5rem;margin:2rem 0 .8rem;border-bottom:2px solid #555;padding-bottom:.35rem}
+h3{font-size:1.2rem;margin:1.4rem 0 .6rem}
+h4{font-size:1.05rem;margin:1rem 0 .4rem}
+p,li{margin-bottom:.5rem}
+ul,ol{padding-left:1.4rem}
+code{font-family:'Cascadia Code','Fira Code','Consolas',monospace;font-size:.88em;
+     background:#f0f0f0;padding:.1em .35em;border-radius:3px}
+pre{background:#f5f5f5;padding:1rem;overflow-x:auto;border-radius:4px;font-size:.85rem;
+    margin:.8rem 0;border:1px solid #ddd}
+pre code{background:none;padding:0}
+blockquote{border-left:4px solid #888;padding:.5rem 1rem;margin:1rem 0;background:#f8f8f8}
+
+/* ── Tables ───────────────────────────────────────────────── */
+table{border-collapse:collapse;width:100%;margin:.8rem 0;font-size:.9rem}
+th,td{border:1px solid #aaa;padding:.45rem .65rem;text-align:left;vertical-align:top}
+th{background:#e8e8e8;font-weight:600}
+tr:nth-child(even){background:#f7f7f7}
+
+/* ── Navigation ───────────────────────────────────────────── */
+nav.toc{background:#f2f2f2;border:1px solid #ccc;border-radius:5px;padding:1rem 1.5rem;margin-bottom:2rem}
+nav.toc h2{margin:0 0 .6rem;border:none;font-size:1.15rem}
+nav.toc ol{margin:0;padding-left:1.2rem}
+nav.toc li{margin-bottom:.25rem}
+nav.toc a{text-decoration:none;color:#1a4d80}
+nav.toc a:hover{text-decoration:underline}
+
+/* ── Banner ───────────────────────────────────────────────── */
+.banner{border:2px solid #555;padding:1rem 1.2rem;margin-bottom:2rem;border-radius:5px;background:#f9f9f9}
+.banner strong{font-size:1rem}
+
+/* ── SVG diagrams ─────────────────────────────────────────── */
+.diagram-container{overflow-x:auto;margin:1rem 0}
+svg text{font-family:'Segoe UI',Roboto,Arial,sans-serif}
+
+/* ── Print ────────────────────────────────────────────────── */
+@media print{
+  body{font-size:11pt;max-width:none;padding:0}
+  nav.toc{page-break-after:always}
+  h2{page-break-before:always}
+  table{font-size:9pt}
+}
+</style>
+</head>
+<body>
+
+<h1>P&amp;C Insurance Estate — Consolidation Blueprint</h1>
+
+<div class="banner">
+<strong>Scope override notice:</strong>
+<code>docs/DEVIN_TASK.md</code> (lines 49-65) states that Phases 2-4 (target design /
+consolidated model / migration) are future and not-in-scope, and that no <code>target/</code>
+folder should be created. This deliverable intentionally overrides that constraint because
+the user explicitly requested the consolidated model and scaffolded DDL as part of this work.
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     TABLE OF CONTENTS
+     ════════════════════════════════════════════════════════════ -->
+<nav class="toc">
+<h2>Contents</h2>
+<ol>
+<li><a href="#s1">Inventory &amp; Lineage</a></li>
+<li><a href="#s2">Overlap &amp; Redundancy</a></li>
+<li><a href="#s3">Target Consolidated Model</a></li>
+<li><a href="#s4">Migration &amp; Dialect Mapping</a></li>
+<li><a href="#s5">Cost &amp; Synergy Assessment</a></li>
+</ol>
+</nav>
+
+<!-- ════════════════════════════════════════════════════════════
+     SECTION 1 — INVENTORY & LINEAGE
+     ════════════════════════════════════════════════════════════ -->
+<h2 id="s1">1. Inventory &amp; Lineage</h2>
+
+<p>The estate comprises <strong>seven source divisions</strong> across five platforms, grown through
+organic build-out and the InsureCompare acquisition. Every division is threaded by a conformed
+<code>PARTY_KEY</code> maintained via Informatica MDM.</p>
+
+<h3>1.1 Teradata — Personal Lines Policy Administration</h3>
+<table>
+<tr><th>Object</th><th>Type</th><th>Dialect</th><th>Overlay Script</th><th>Approx Rows</th></tr>
+<tr><td><code>DIM_PARTY</code></td><td>SET Table</td><td>Teradata SQL / BTEQ</td><td><code>pandc_policy_admin_ddl.bteq</code></td><td>10,500</td></tr>
+<tr><td><code>DIM_PRODUCT_LINE</code></td><td>SET Table</td><td>BTEQ in ksh</td><td><code>load_pandc_policy_admin.ksh</code></td><td>4</td></tr>
+<tr><td><code>DIM_CHANNEL</code></td><td>SET Table</td><td>BTEQ in ksh</td><td><code>load_pandc_policy_admin.ksh</code></td><td>4</td></tr>
+<tr><td><code>DIM_BROKER</code></td><td>SET Table</td><td>BTEQ in ksh</td><td><code>load_pandc_policy_admin.ksh</code></td><td>50</td></tr>
+<tr><td><code>DIM_PERIL</code></td><td>SET Table</td><td>BTEQ</td><td><code>pandc_policy_admin_ddl.bteq</code></td><td>10</td></tr>
+<tr><td><code>DIM_DATE</code></td><td>SET Table</td><td>BTEQ</td><td><code>pandc_policy_admin_ddl.bteq</code></td><td>~1,096</td></tr>
+<tr><td><code>POLICY</code></td><td>SET Table</td><td>MultiLoad</td><td><code>ML_pandc_policy.mld</code></td><td>15,662</td></tr>
+<tr><td><code>COVERAGE</code></td><td>SET Table</td><td>BTEQ</td><td><code>pandc_policy_admin_ddl.bteq</code></td><td>~24,000</td></tr>
+<tr><td><code>VEHICLE</code></td><td>SET Table</td><td>BTEQ</td><td><code>pandc_policy_admin_ddl.bteq</code></td><td>5,705</td></tr>
+<tr><td><code>PROPERTY</code></td><td>SET Table</td><td>BTEQ</td><td><code>pandc_policy_admin_ddl.bteq</code></td><td>4,675</td></tr>
+</table>
+<p><strong>Load patterns:</strong> <code>FL_pandc_party.fload</code> (FastLoad for DIM_PARTY bulk load),
+<code>ML_pandc_policy.mld</code> (MultiLoad with <code>.LAYOUT/.FIELD/.DML/.IMPORT</code>),
+<code>load_pandc_policy_admin.ksh</code> (embedded BTEQ in shell for reference dims + seed data).</p>
+
+<h3>1.2 Oracle — Premium &amp; Renewals Analytics</h3>
+<table>
+<tr><th>Object</th><th>Type</th><th>Dialect</th><th>Overlay Script</th><th>Approx Rows</th></tr>
+<tr><td><code>DIM_GEOGRAPHY</code></td><td>Table</td><td>PL/SQL</td><td><code>pandc_premium_analytics_create.sql</code></td><td>11</td></tr>
+<tr><td><code>DIM_POLICYHOLDER</code></td><td>Table</td><td>PL/SQL</td><td><code>pandc_premium_analytics_create.sql</code></td><td>~7,875</td></tr>
+<tr><td><code>DIM_PRODUCT_LINE</code></td><td>Table</td><td>PL/SQL</td><td><code>pandc_premium_analytics_create.sql</code></td><td>4</td></tr>
+<tr><td><code>DIM_DISTRIBUTION</code></td><td>Table</td><td>PL/SQL</td><td><code>pandc_premium_analytics_create.sql</code></td><td>7</td></tr>
+<tr><td><code>DIM_AFFINITY_CAMPAIGN</code></td><td>Table</td><td>PL/SQL</td><td><code>pandc_premium_analytics_create.sql</code></td><td>6</td></tr>
+<tr><td><code>DIM_DATE</code></td><td>Table</td><td>PL/SQL</td><td><code>pandc_premium_analytics_create.sql</code></td><td>~1,096</td></tr>
+<tr><td><code>FACT_PREMIUM_BOOKING</code></td><td>Partitioned Table</td><td>PL/SQL</td><td><code>pandc_premium_analytics_create.sql</code></td><td>~12,000</td></tr>
+<tr><td><code>FACT_PREMIUM_COST</code></td><td>Partitioned Table</td><td>PL/SQL</td><td><code>pandc_premium_analytics_create.sql</code></td><td>~3,000</td></tr>
+<tr><td><code>VW_PREMIUM_PROFITABILITY</code></td><td>View</td><td>PL/SQL</td><td><code>pandc_premium_analytics_create.sql</code></td><td>—</td></tr>
+<tr><td><code>MV_MONTHLY_PREMIUM_SUMMARY</code></td><td>Materialized View</td><td>PL/SQL</td><td><code>pandc_premium_analytics_create.sql</code></td><td>—</td></tr>
+<tr><td><code>MV_CHANNEL_LOB_PREMIUM</code></td><td>Materialized View</td><td>PL/SQL</td><td><code>pandc_premium_analytics_create.sql</code></td><td>—</td></tr>
+</table>
+<p><strong>SH schema mapping:</strong> SALES→FACT_PREMIUM_BOOKING, CUSTOMERS→DIM_POLICYHOLDER,
+PRODUCTS→DIM_PRODUCT_LINE, CHANNELS→DIM_DISTRIBUTION, PROMOTIONS→DIM_AFFINITY_CAMPAIGN,
+TIMES→DIM_DATE, COUNTRIES→DIM_GEOGRAPHY.</p>
+
+<h3>1.3 SQL Server — Claims &amp; Billing</h3>
+<table>
+<tr><th>Object</th><th>Schema</th><th>Type</th><th>Dialect</th><th>Overlay Script</th><th>Approx Rows</th></tr>
+<tr><td><code>DIM_CLAIMANT</code></td><td><code>dim</code></td><td>Table</td><td>T-SQL</td><td><code>pandc_claims_billing_ddl.sql</code></td><td>~5,250</td></tr>
+<tr><td><code>DIM_PRODUCT_LINE</code></td><td><code>dim</code></td><td>Table</td><td>T-SQL</td><td><code>pandc_claims_billing_ddl.sql</code></td><td>4</td></tr>
+<tr><td><code>DIM_PERIL</code></td><td><code>dim</code></td><td>Table</td><td>T-SQL</td><td><code>pandc_claims_billing_ddl.sql</code></td><td>10</td></tr>
+<tr><td><code>DIM_CHANNEL</code></td><td><code>dim</code></td><td>Table</td><td>T-SQL</td><td><code>pandc_claims_billing_ddl.sql</code></td><td>4</td></tr>
+<tr><td><code>DIM_DATE</code></td><td><code>dim</code></td><td>Table</td><td>T-SQL</td><td><code>pandc_claims_billing_ddl.sql</code></td><td>~1,096</td></tr>
+<tr><td><code>POLICY_HEADER</code></td><td><code>claims</code></td><td>Table</td><td>T-SQL</td><td><code>pandc_claims_billing_ddl.sql</code></td><td>15,662</td></tr>
+<tr><td><code>CLAIM</code></td><td><code>claims</code></td><td>Table</td><td>T-SQL</td><td><code>pandc_claims_billing_ddl.sql</code></td><td>4,179</td></tr>
+<tr><td><code>CLAIM_TRANSACTION</code></td><td><code>claims</code></td><td>Table</td><td>T-SQL</td><td><code>pandc_claims_billing_ddl.sql</code></td><td>11,331</td></tr>
+<tr><td><code>BILLING_ACCOUNT</code></td><td><code>billing</code></td><td>Table</td><td>T-SQL</td><td><code>pandc_claims_billing_ddl.sql</code></td><td>15,662</td></tr>
+<tr><td><code>INSTALMENT</code></td><td><code>billing</code></td><td>Table</td><td>T-SQL</td><td><code>pandc_claims_billing_ddl.sql</code></td><td>113,135</td></tr>
+<tr><td><code>VW_RESERVE</code></td><td><code>claims</code></td><td>View</td><td>T-SQL</td><td><code>pandc_claims_billing_ddl.sql</code></td><td>—</td></tr>
+<tr><td><code>VW_PAYMENT</code></td><td><code>claims</code></td><td>View</td><td>T-SQL</td><td><code>pandc_claims_billing_ddl.sql</code></td><td>—</td></tr>
+<tr><td><code>VW_CLAIMS_ANALYSIS</code></td><td><code>claims</code></td><td>View</td><td>T-SQL</td><td><code>pandc_claims_billing_ddl.sql</code></td><td>—</td></tr>
+<tr><td><code>usp_LoadClaimSeedData</code></td><td><code>claims</code></td><td>Stored Proc</td><td>T-SQL</td><td><code>pandc_claims_billing_ddl.sql</code></td><td>—</td></tr>
+<tr><td><code>usp_LoadBillingSeedData</code></td><td><code>billing</code></td><td>Stored Proc</td><td>T-SQL</td><td><code>pandc_claims_billing_ddl.sql</code></td><td>—</td></tr>
+</table>
+
+<h3>1.4 TPC-DS / Netezza — Commercial Lines &amp; Affinity</h3>
+<table>
+<tr><th>Object</th><th>Type</th><th>Dialect</th><th>Overlay Script</th><th>Approx Rows</th></tr>
+<tr><td><code>DIM_PARTY</code></td><td>Table</td><td>ANSI SQL</td><td><code>pandc_commercial_lines.sql</code></td><td>~3,150</td></tr>
+<tr><td><code>DIM_PRODUCT_LINE</code></td><td>Table</td><td>ANSI SQL</td><td><code>pandc_commercial_lines.sql</code></td><td>6</td></tr>
+<tr><td><code>DIM_AFFINITY_PARTNER</code></td><td>Table</td><td>ANSI SQL</td><td><code>pandc_commercial_lines.sql</code></td><td>4</td></tr>
+<tr><td><code>DIM_CAMPAIGN</code></td><td>Table</td><td>ANSI SQL</td><td><code>pandc_commercial_lines.sql</code></td><td>~10</td></tr>
+<tr><td><code>DIM_CLAIMS_CENTRE</code></td><td>Table</td><td>ANSI SQL</td><td><code>pandc_commercial_lines.sql</code></td><td>2</td></tr>
+<tr><td><code>DIM_DATE</code></td><td>Table</td><td>ANSI SQL</td><td><code>pandc_commercial_lines.sql</code></td><td>~1,096</td></tr>
+<tr><td><code>DIM_CHANNEL</code></td><td>Table</td><td>ANSI SQL</td><td><code>pandc_commercial_lines.sql</code></td><td>4</td></tr>
+<tr><td><code>DIM_PERIL</code></td><td>Table</td><td>ANSI SQL</td><td><code>pandc_commercial_lines.sql</code></td><td>8</td></tr>
+<tr><td><code>FACT_COMMERCIAL_PREMIUM</code></td><td>Table</td><td>ANSI SQL</td><td><code>pandc_commercial_lines.sql</code></td><td>~500</td></tr>
+<tr><td><code>FACT_COMMERCIAL_CLAIM</code></td><td>Table</td><td>ANSI SQL</td><td><code>pandc_commercial_lines.sql</code></td><td>~150</td></tr>
+</table>
+<p><strong>TPC-DS mapping:</strong> store_sales→FACT_COMMERCIAL_PREMIUM, store_returns→FACT_COMMERCIAL_CLAIM,
+customer→DIM_PARTY, item→DIM_PRODUCT_LINE, store→DIM_AFFINITY_PARTNER, promotion→DIM_CAMPAIGN,
+call_center→DIM_CLAIMS_CENTRE, date_dim→DIM_DATE. Legacy TPC-DS surrogate columns retained for compatibility.</p>
+
+<h3>1.5 Informatica — MDM &amp; Party Synchronisation</h3>
+<table>
+<tr><th>Object</th><th>Type</th><th>Dialect</th><th>Overlay Script</th><th>Approx Rows</th></tr>
+<tr><td><code>PARTY_DIVISION_MAP</code></td><td>SET Table</td><td>BTEQ</td><td><code>pandc_party_mdm_sync.bteq</code></td><td>10,500</td></tr>
+<tr><td><code>PARTY_MDM_STAGE</code></td><td>MULTISET Table (CTAS)</td><td>BTEQ</td><td><code>pandc_party_mdm_sync.bteq</code></td><td>10,500</td></tr>
+<tr><td><code>PARTY_SYNC_ORACLE</code></td><td>MULTISET Table (CTAS)</td><td>BTEQ</td><td><code>pandc_party_mdm_sync.bteq</code></td><td>~7,875</td></tr>
+<tr><td><code>PARTY_SYNC_SQLSERVER</code></td><td>MULTISET Table (CTAS)</td><td>BTEQ</td><td><code>pandc_party_mdm_sync.bteq</code></td><td>~5,250</td></tr>
+<tr><td><code>PARTY_SYNC_TPCDS</code></td><td>MULTISET Table (CTAS)</td><td>BTEQ</td><td><code>pandc_party_mdm_sync.bteq</code></td><td>~3,150</td></tr>
+</table>
+
+<h4>MDM Lineage Flow</h4>
+<div class="diagram-container">
+<svg width="780" height="290" viewBox="0 0 780 290" xmlns="http://www.w3.org/2000/svg">
+  <!-- Source of truth -->
+  <rect x="10" y="20" width="200" height="50" rx="6" fill="#e8e8e8" stroke="#333" stroke-width="1.5"/>
+  <text x="110" y="50" text-anchor="middle" font-size="13" font-weight="bold">Teradata DIM_PARTY</text>
+  <text x="110" y="64" text-anchor="middle" font-size="10">(10,500 — source of truth)</text>
+  <!-- Arrow down -->
+  <line x1="110" y1="70" x2="110" y2="105" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <!-- MDM Stage -->
+  <rect x="30" y="105" width="160" height="40" rx="6" fill="#e8e8e8" stroke="#333" stroke-width="1.5"/>
+  <text x="110" y="130" text-anchor="middle" font-size="12" font-weight="bold">PARTY_MDM_STAGE</text>
+  <!-- Fan-out arrows -->
+  <line x1="110" y1="145" x2="110" y2="170" stroke="#333" stroke-width="1"/>
+  <line x1="110" y1="170" x2="110" y2="200" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <line x1="110" y1="170" x2="370" y2="170" stroke="#333" stroke-width="1"/>
+  <line x1="370" y1="170" x2="370" y2="200" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <line x1="110" y1="170" x2="630" y2="170" stroke="#333" stroke-width="1"/>
+  <line x1="630" y1="170" x2="630" y2="200" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <!-- Sync boxes -->
+  <rect x="10" y="200" width="200" height="40" rx="6" fill="#f0f0f0" stroke="#333" stroke-width="1.5"/>
+  <text x="110" y="225" text-anchor="middle" font-size="11" font-weight="bold">PARTY_SYNC_ORACLE</text>
+  <rect x="270" y="200" width="200" height="40" rx="6" fill="#f0f0f0" stroke="#333" stroke-width="1.5"/>
+  <text x="370" y="225" text-anchor="middle" font-size="11" font-weight="bold">PARTY_SYNC_SQLSERVER</text>
+  <rect x="530" y="200" width="200" height="40" rx="6" fill="#f0f0f0" stroke="#333" stroke-width="1.5"/>
+  <text x="630" y="225" text-anchor="middle" font-size="11" font-weight="bold">PARTY_SYNC_TPCDS</text>
+  <!-- Target arrows + boxes -->
+  <line x1="110" y1="240" x2="110" y2="260" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <text x="110" y="280" text-anchor="middle" font-size="11">Oracle DIM_POLICYHOLDER (~7,875)</text>
+  <line x1="370" y1="240" x2="370" y2="260" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <text x="370" y="280" text-anchor="middle" font-size="11">SQL Server DIM_CLAIMANT (~5,250)</text>
+  <line x1="630" y1="240" x2="630" y2="260" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <text x="630" y="280" text-anchor="middle" font-size="11">TPC-DS DIM_PARTY (~3,150)</text>
+  <!-- Arrowhead marker -->
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#333"/>
+    </marker>
+  </defs>
+</svg>
+</div>
+<p>Division membership is driven by <code>division_distribution.csv</code> (10,500 rows), loaded into
+<code>PARTY_DIVISION_MAP</code>. The MDM sync script joins against this map and produces per-division
+sync extracts. In production, Informatica Command Task triggers the BTEQ script via a
+Secure Agent; downstream Informatica mappings push to Oracle and SQL Server via JDBC.</p>
+
+<h3>1.6 InsureCompare — SQL Server Operational</h3>
+<table>
+<tr><th>Object</th><th>Schema</th><th>Type</th><th>Dialect</th><th>Overlay Script</th><th>Approx Rows</th></tr>
+<tr><td><code>CUSTOMER_PROFILE</code></td><td><code>core</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>15,000</td></tr>
+<tr><td><code>PANEL_PROVIDER</code></td><td><code>core</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>30</td></tr>
+<tr><td><code>AFFILIATE_PARTNER</code></td><td><code>core</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>25</td></tr>
+<tr><td><code>DIGITAL_SESSION</code></td><td><code>digital</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>50,000</td></tr>
+<tr><td><code>PAGE_EVENT</code></td><td><code>digital</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>~250,000</td></tr>
+<tr><td><code>QUOTE_REQUEST</code></td><td><code>quote</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>45,034</td></tr>
+<tr><td><code>QUOTE</code></td><td><code>quote</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>200,000</td></tr>
+<tr><td><code>MOTOR_RISK</code></td><td><code>quote</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>20,317</td></tr>
+<tr><td><code>HOME_RISK</code></td><td><code>quote</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>13,466</td></tr>
+<tr><td><code>CONVERSION</code></td><td><code>convert</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>2,084</td></tr>
+<tr><td><code>REWARD</code></td><td><code>convert</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>4,592</td></tr>
+<tr><td><code>CUSTOMER_REVIEW</code></td><td><code>convert</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>2,084</td></tr>
+<tr><td><code>CAMPAIGN</code></td><td><code>campaign</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>40</td></tr>
+<tr><td><code>CAMPAIGN_RESPONSE</code></td><td><code>campaign</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>80,001</td></tr>
+<tr><td><code>DIM_PRODUCT_LINE</code></td><td><code>dim</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>4</td></tr>
+<tr><td><code>DIM_DATE</code></td><td><code>dim</code></td><td>Table</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>~1,096</td></tr>
+<tr><td><code>VW_CONVERSION_FUNNEL</code></td><td><code>digital</code></td><td>View</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>—</td></tr>
+<tr><td><code>VW_PROVIDER_PERFORMANCE</code></td><td><code>quote</code></td><td>View</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>—</td></tr>
+<tr><td><code>VW_PANDC_OVERLAP</code></td><td><code>core</code></td><td>View</td><td>T-SQL</td><td><code>insurecompare_operational_ddl.sql</code></td><td>—</td></tr>
+</table>
+
+<h3>1.7 InsureCompare — Snowflake Analytics</h3>
+<table>
+<tr><th>Object</th><th>Schema</th><th>Type</th><th>Dialect</th><th>Overlay Script</th><th>Approx Rows</th></tr>
+<tr><td><code>DIM_DATE</code></td><td><code>ANALYTICS</code></td><td>Table</td><td>Snowflake SQL</td><td><code>insurecompare_analytics_ddl.sql</code></td><td>1,096</td></tr>
+<tr><td><code>DIM_PROVIDER</code></td><td><code>ANALYTICS</code></td><td>Table (SCD2)</td><td>Snowflake SQL</td><td><code>insurecompare_analytics_ddl.sql</code></td><td>30</td></tr>
+<tr><td><code>DIM_CUSTOMER_SEGMENT</code></td><td><code>ANALYTICS</code></td><td>Table</td><td>Snowflake SQL</td><td><code>insurecompare_analytics_ddl.sql</code></td><td>10</td></tr>
+<tr><td><code>FACT_DAILY_FUNNEL</code></td><td><code>ANALYTICS</code></td><td>Table</td><td>Snowflake SQL</td><td><code>insurecompare_analytics_ddl.sql</code></td><td>~10,000</td></tr>
+<tr><td><code>FACT_PROVIDER_PERFORMANCE</code></td><td><code>ANALYTICS</code></td><td>Table</td><td>Snowflake SQL</td><td><code>insurecompare_analytics_ddl.sql</code></td><td>~3,000</td></tr>
+<tr><td><code>FACT_CAMPAIGN_ATTRIBUTION</code></td><td><code>ANALYTICS</code></td><td>Table</td><td>Snowflake SQL</td><td><code>insurecompare_analytics_ddl.sql</code></td><td>~1,500</td></tr>
+<tr><td><code>AGG_MONTHLY_COHORT</code></td><td><code>ANALYTICS</code></td><td>Table</td><td>Snowflake SQL</td><td><code>insurecompare_analytics_ddl.sql</code></td><td>~500</td></tr>
+<tr><td><code>AGG_QUOTE_PRICE_INDEX</code></td><td><code>ANALYTICS</code></td><td>Table</td><td>Snowflake SQL</td><td><code>insurecompare_analytics_ddl.sql</code></td><td>~2,000</td></tr>
+<tr><td><code>ML_FEATURES_CONVERSION</code></td><td><code>ML_FEATURES</code></td><td>Table</td><td>Snowflake SQL</td><td><code>insurecompare_analytics_ddl.sql</code></td><td>~45,000</td></tr>
+<tr><td><code>ML_FEATURES_CHURN</code></td><td><code>ML_FEATURES</code></td><td>Table</td><td>Snowflake SQL</td><td><code>insurecompare_analytics_ddl.sql</code></td><td>~15,000</td></tr>
+<tr><td>RAW tables (6)</td><td><code>RAW</code></td><td>Landing Zone</td><td>Snowflake SQL</td><td><code>insurecompare_analytics_ddl.sql</code></td><td>—</td></tr>
+<tr><td>Staging views</td><td><code>STAGING</code></td><td>Views</td><td>Snowflake SQL</td><td><code>insurecompare_analytics_ddl.sql</code></td><td>—</td></tr>
+</table>
+
+<h3>1.8 Lakebridge Fixtures — Dialect Translation</h3>
+<p>The <code>lakebridge-fixtures/</code> folder contains the Databricks Lakebridge test corpus —
+thousands of small dialect-tagged SQL files organised by source dialect (Teradata, T-SQL,
+Oracle, Snowflake, Presto), many paired with expected Databricks SQL translations.
+Used as a grading rubric for dialect rewriting during migration.</p>
+
+<!-- ════════════════════════════════════════════════════════════
+     SECTION 2 — OVERLAP & REDUNDANCY
+     ════════════════════════════════════════════════════════════ -->
+<h2 id="s2">2. Overlap &amp; Redundancy</h2>
+
+<h3>2.1 Conformed Dimension Collapse Matrix</h3>
+<p>Each target conformed dimension absorbs redundant per-platform copies:</p>
+
+<table>
+<tr><th>Target Dimension</th><th>Teradata</th><th>Oracle</th><th>SQL Server (P&amp;C)</th><th>TPC-DS</th><th>InsureCompare SQL Server</th><th>InsureCompare Snowflake</th></tr>
+<tr><td><strong><code>DIM_PARTY</code></strong></td><td><code>DIM_PARTY</code></td><td><code>DIM_POLICYHOLDER</code></td><td><code>DIM_CLAIMANT</code></td><td><code>DIM_PARTY</code></td><td><code>CUSTOMER_PROFILE</code></td><td>—</td></tr>
+<tr><td><strong><code>DIM_PRODUCT_LINE</code></strong></td><td><code>DIM_PRODUCT_LINE</code></td><td><code>DIM_PRODUCT_LINE</code></td><td><code>DIM_PRODUCT_LINE</code></td><td><code>DIM_PRODUCT_LINE</code></td><td><code>DIM_PRODUCT_LINE</code></td><td>—</td></tr>
+<tr><td><strong><code>DIM_DATE</code></strong></td><td><code>DIM_DATE</code></td><td><code>DIM_DATE</code></td><td><code>DIM_DATE</code></td><td><code>DIM_DATE</code></td><td><code>DIM_DATE</code></td><td><code>DIM_DATE</code></td></tr>
+<tr><td><strong><code>DIM_PERIL</code></strong></td><td><code>DIM_PERIL</code></td><td>—</td><td><code>DIM_PERIL</code></td><td><code>DIM_PERIL</code></td><td>—</td><td>—</td></tr>
+<tr><td><strong><code>DIM_CHANNEL</code></strong></td><td><code>DIM_CHANNEL</code></td><td><code>DIM_DISTRIBUTION</code> (channel part)</td><td><code>DIM_CHANNEL</code></td><td><code>DIM_CHANNEL</code></td><td>—</td><td>—</td></tr>
+<tr><td><strong><code>DIM_PROVIDER</code></strong></td><td><code>DIM_BROKER</code></td><td><code>DIM_DISTRIBUTION</code> (broker part)</td><td>—</td><td><code>DIM_AFFINITY_PARTNER</code></td><td><code>PANEL_PROVIDER</code></td><td><code>DIM_PROVIDER</code></td></tr>
+<tr><td><strong><code>DIM_GEOGRAPHY</code></strong></td><td>—</td><td><code>DIM_GEOGRAPHY</code></td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td><strong><code>DIM_VEHICLE</code></strong></td><td><code>VEHICLE</code></td><td>—</td><td>—</td><td>—</td><td><code>MOTOR_RISK</code></td><td>—</td></tr>
+<tr><td><strong><code>DIM_PROPERTY</code></strong></td><td><code>PROPERTY</code></td><td>—</td><td>—</td><td>—</td><td><code>HOME_RISK</code></td><td>—</td></tr>
+<tr><td><strong><code>DIM_CUSTOMER_SEGMENT</code></strong></td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><code>DIM_CUSTOMER_SEGMENT</code></td></tr>
+</table>
+
+<p><strong>Collapse summary:</strong> 6 independent DIM_DATE copies → 1. 5 party/policyholder/claimant tables → 1.
+5 DIM_PRODUCT_LINE copies → 1. 4 DIM_CHANNEL/DIM_DISTRIBUTION (channel) copies → 1.
+3 DIM_PERIL copies → 1. 4 broker/provider/partner tables → 1 <code>DIM_PROVIDER</code>.</p>
+
+<h3>2.2 Party Overlap Distribution (P&amp;C Estate)</h3>
+<table>
+<tr><th>Division</th><th>Policyholders</th><th>% of Total</th></tr>
+<tr><td>Teradata (Policy Admin — source of truth)</td><td>10,500</td><td>100%</td></tr>
+<tr><td>Oracle (Premium Analytics)</td><td>~7,875</td><td>~75%</td></tr>
+<tr><td>SQL Server (Claims &amp; Billing)</td><td>~5,250</td><td>~50%</td></tr>
+<tr><td>TPC-DS (Commercial Lines)</td><td>~3,150</td><td>~30%</td></tr>
+</table>
+
+<table>
+<tr><th>Overlap Band</th><th>Count</th><th>Description</th></tr>
+<tr><td>All 4 divisions</td><td>~1,186</td><td>Appear in Teradata + Oracle + SQL Server + TPC-DS</td></tr>
+<tr><td>Exactly 3 divisions</td><td>~4,319</td><td>Appear in 3 of the 4 platforms</td></tr>
+<tr><td>Exactly 2 divisions</td><td>~4,079</td><td>Appear in 2 of the 4 platforms</td></tr>
+<tr><td>Teradata only</td><td>~916</td><td>Policy admin only — no analytics/claims/commercial</td></tr>
+</table>
+
+<h3>2.3 InsureCompare Dedup</h3>
+<table>
+<tr><th>System</th><th>Customers</th><th>Shared (PARTY_KEY overlap)</th></tr>
+<tr><td>P&amp;C Insurer Estate</td><td>10,500</td><td>2,100</td></tr>
+<tr><td>InsureCompare</td><td>15,000</td><td>2,100</td></tr>
+<tr><td><strong>Combined unique</strong></td><td><strong>~23,400</strong></td><td><strong>2,100 dedup</strong></td></tr>
+</table>
+
+<p>Key ranges: P&amp;C estate 100001–110500; InsureCompare net-new 200001–212900;
+overlap subset ~2,100 within 100001–110500 (flagged by <code>IS_PANDC_MATCH = 'Y'</code>).</p>
+
+<h4>Overlap by P&amp;C Division (of ~2,100 overlap customers)</h4>
+<table>
+<tr><th>P&amp;C Division</th><th>Overlap Count</th><th>Notes</th></tr>
+<tr><td>Teradata (Policy Admin)</td><td>~2,100</td><td>All overlap customers have policies</td></tr>
+<tr><td>Oracle (Premium Analytics)</td><td>~1,575</td><td>~75% also have premium bookings</td></tr>
+<tr><td>SQL Server (Claims &amp; Billing)</td><td>~1,050</td><td>~50% also have claims/billing</td></tr>
+<tr><td>TPC-DS (Commercial Lines)</td><td>~630</td><td>~30% also have commercial activity</td></tr>
+</table>
+
+<h4>Provider / Broker FCA Overlap</h4>
+<table>
+<tr><th>InsureCompare Provider</th><th>P&amp;C Broker</th><th>FCA Number</th></tr>
+<tr><td>Aviva Insurance</td><td>Aviva Broker Services</td><td>FCA-500011</td></tr>
+<tr><td>Direct Line Group</td><td>Direct Line for Business</td><td>FCA-500034</td></tr>
+<tr><td>Admiral Group</td><td>Admiral Broker Div</td><td>FCA-500057</td></tr>
+<tr><td>AXA UK</td><td>AXA Commercial</td><td>FCA-500080</td></tr>
+</table>
+
+<!-- ════════════════════════════════════════════════════════════
+     SECTION 3 — TARGET CONSOLIDATED MODEL
+     ════════════════════════════════════════════════════════════ -->
+<h2 id="s3">3. Target Consolidated Model</h2>
+
+<p>The unified star schema collapses all redundant dimensions into a single set of conformed
+dimensions, with fact tables retaining full column-level lineage to their source objects.</p>
+
+<h3>3.1 Conformed Dimensions</h3>
+
+<h4>DIM_PARTY</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>PARTY_KEY</code> (PK)</td><td>Teradata <code>DIM_PARTY.PARTY_KEY</code> (master); Oracle <code>DIM_POLICYHOLDER.PARTY_KEY</code>; SQL Server <code>DIM_CLAIMANT.PARTY_KEY</code>; TPC-DS <code>DIM_PARTY.PARTY_KEY</code>; InsureCompare <code>CUSTOMER_PROFILE.PARTY_KEY</code></td></tr>
+<tr><td><code>PARTY_REF</code></td><td>Teradata <code>DIM_PARTY.PARTY_REF</code> (master)</td></tr>
+<tr><td><code>NI_NUMBER</code></td><td>Teradata <code>DIM_PARTY.NI_NUMBER</code></td></tr>
+<tr><td><code>TITLE</code></td><td>Teradata <code>DIM_PARTY.TITLE</code></td></tr>
+<tr><td><code>FIRST_NAME</code></td><td>Teradata <code>DIM_PARTY.FIRST_NAME</code> (P&amp;C master); InsureCompare <code>CUSTOMER_PROFILE.FIRST_NAME</code></td></tr>
+<tr><td><code>LAST_NAME</code></td><td>Teradata <code>DIM_PARTY.LAST_NAME</code> (P&amp;C master); InsureCompare <code>CUSTOMER_PROFILE.LAST_NAME</code></td></tr>
+<tr><td><code>DATE_OF_BIRTH</code></td><td>Teradata <code>DIM_PARTY.DATE_OF_BIRTH</code></td></tr>
+<tr><td><code>GENDER</code></td><td>Teradata <code>DIM_PARTY.GENDER</code></td></tr>
+<tr><td><code>EMAIL</code></td><td>InsureCompare <code>CUSTOMER_PROFILE.EMAIL</code> (more current) / Teradata <code>DIM_PARTY.EMAIL</code></td></tr>
+<tr><td><code>PHONE</code></td><td>InsureCompare <code>CUSTOMER_PROFILE.PHONE</code> (more current) / Teradata <code>DIM_PARTY.PHONE</code></td></tr>
+<tr><td><code>ADDRESS_LINE_1</code></td><td>Teradata <code>DIM_PARTY.ADDRESS_LINE_1</code> (structured)</td></tr>
+<tr><td><code>ADDRESS_LINE_2</code></td><td>Teradata <code>DIM_PARTY.ADDRESS_LINE_2</code></td></tr>
+<tr><td><code>CITY</code></td><td>Teradata <code>DIM_PARTY.CITY</code></td></tr>
+<tr><td><code>COUNTY</code></td><td>Teradata <code>DIM_PARTY.COUNTY</code></td></tr>
+<tr><td><code>POSTCODE</code></td><td>Teradata <code>DIM_PARTY.POSTCODE</code></td></tr>
+<tr><td><code>COUNTRY</code></td><td>Teradata <code>DIM_PARTY.COUNTRY</code> (default <code>GB</code>)</td></tr>
+<tr><td><code>LOYALTY_TIER</code></td><td>InsureCompare <code>CUSTOMER_PROFILE.LOYALTY_TIER</code></td></tr>
+<tr><td><code>IS_PANDC_MATCH</code></td><td>InsureCompare <code>CUSTOMER_PROFILE.IS_PANDC_MATCH</code></td></tr>
+<tr><td><code>AUTH_METHOD</code></td><td>InsureCompare <code>CUSTOMER_PROFILE.AUTH_METHOD</code></td></tr>
+<tr><td><code>REGISTRATION_DATE</code></td><td>InsureCompare <code>CUSTOMER_PROFILE.REGISTRATION_DATE</code></td></tr>
+<tr><td><code>SOURCE_SYSTEM</code></td><td>Derived: <code>PANDC</code> / <code>INSURECOMPARE</code> / <code>BOTH</code></td></tr>
+</table>
+
+<h4>DIM_PRODUCT_LINE</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>PRODUCT_LINE_CODE</code> (PK)</td><td>All divisions (identical codes: MOT/HOM/TRV/PET); TPC-DS adds LIA/EMP</td></tr>
+<tr><td><code>PRODUCT_LINE_DESC</code></td><td>Teradata <code>DIM_PRODUCT_LINE.PRODUCT_LINE_DESC</code></td></tr>
+<tr><td><code>PRODUCT_CATEGORY</code></td><td>Teradata <code>DIM_PRODUCT_LINE.PRODUCT_CATEGORY</code> (PERSONAL/COMMERCIAL)</td></tr>
+<tr><td><code>PRODUCT_SUBCATEGORY</code></td><td>Oracle <code>DIM_PRODUCT_LINE.product_subcategory</code>; TPC-DS <code>DIM_PRODUCT_LINE.product_subcategory</code></td></tr>
+<tr><td><code>REGULATORY_CLASS</code></td><td>Teradata <code>DIM_PRODUCT_LINE.REGULATORY_CLASS</code></td></tr>
+</table>
+
+<h4>DIM_DATE</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>DATE_KEY</code> (PK)</td><td>Teradata/Oracle/SQL Server <code>DIM_DATE.DATE_KEY</code> (DATE type); TPC-DS/Snowflake <code>DIM_DATE.DATE_KEY</code> (INTEGER YYYYMMDD)</td></tr>
+<tr><td><code>CALENDAR_DATE</code></td><td>Snowflake <code>DIM_DATE.CALENDAR_DATE</code>; TPC-DS <code>DIM_DATE.date_value</code></td></tr>
+<tr><td><code>DAY_NAME</code></td><td>All divisions</td></tr>
+<tr><td><code>DAY_OF_WEEK</code></td><td>All divisions</td></tr>
+<tr><td><code>DAY_OF_MONTH</code></td><td>All divisions</td></tr>
+<tr><td><code>CALENDAR_WEEK</code></td><td>Teradata/SQL Server <code>CALENDAR_WEEK</code>; Snowflake <code>WEEK_OF_YEAR</code></td></tr>
+<tr><td><code>CALENDAR_MONTH</code></td><td>All divisions</td></tr>
+<tr><td><code>CALENDAR_MONTH_NAME</code></td><td>All divisions</td></tr>
+<tr><td><code>CALENDAR_QUARTER</code></td><td>All divisions</td></tr>
+<tr><td><code>CALENDAR_YEAR</code></td><td>All divisions</td></tr>
+<tr><td><code>FISCAL_YEAR</code></td><td>All divisions</td></tr>
+<tr><td><code>UNDERWRITING_YEAR</code></td><td>Teradata/Oracle/TPC-DS <code>DIM_DATE.UNDERWRITING_YEAR</code></td></tr>
+<tr><td><code>IS_BANK_HOLIDAY</code></td><td>All P&amp;C divisions; Snowflake <code>IS_UK_HOLIDAY</code></td></tr>
+</table>
+
+<h4>DIM_PERIL</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>PERIL_CODE</code> (PK)</td><td>Teradata/SQL Server/TPC-DS <code>DIM_PERIL.PERIL_CODE</code> (union of codes: ACC, THEFT, FIRE, FLOOD, WS, LIAB, SUBSID, ESCAPE, STORM, IMPACT, EL, PI)</td></tr>
+<tr><td><code>PERIL_DESC</code></td><td>All sources</td></tr>
+<tr><td><code>LOB_APPLICABLE</code></td><td>All sources</td></tr>
+</table>
+
+<h4>DIM_CHANNEL</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>CHANNEL_CODE</code> (PK)</td><td>Teradata/SQL Server/TPC-DS <code>DIM_CHANNEL.CHANNEL_CODE</code> (BRK/PCW/DIR/AFF); TPC-DS adds MGA</td></tr>
+<tr><td><code>CHANNEL_DESC</code></td><td>All sources</td></tr>
+<tr><td><code>CHANNEL_CLASS</code></td><td>All sources (INTERMEDIATED/DIRECT)</td></tr>
+</table>
+
+<h4>DIM_PROVIDER</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>PROVIDER_KEY</code> (PK)</td><td>Consolidated surrogate</td></tr>
+<tr><td><code>PROVIDER_CODE</code></td><td>Teradata <code>DIM_BROKER.BROKER_CODE</code>; TPC-DS <code>DIM_AFFINITY_PARTNER.partner_code</code>; InsureCompare <code>PANEL_PROVIDER.PROVIDER_CODE</code></td></tr>
+<tr><td><code>PROVIDER_NAME</code></td><td>All broker/provider tables</td></tr>
+<tr><td><code>PROVIDER_TYPE</code></td><td>Teradata <code>BROKER_TYPE</code> (BROKER/AFFINITY/MGA); InsureCompare <code>PROVIDER_TYPE</code> (INSURER/MGA/LLOYD_SYNDICATE); TPC-DS <code>partner_type</code></td></tr>
+<tr><td><code>FCA_NUMBER</code></td><td>All sources (dedup key for cross-estate matching)</td></tr>
+<tr><td><code>COMMISSION_RATE</code></td><td>All sources</td></tr>
+<tr><td><code>API_STATUS</code></td><td>InsureCompare <code>PANEL_PROVIDER.API_STATUS</code></td></tr>
+<tr><td><code>PRODUCTS_OFFERED</code></td><td>InsureCompare <code>PANEL_PROVIDER.PRODUCTS_OFFERED</code></td></tr>
+<tr><td><code>EFF_FROM / EFF_TO / IS_CURRENT</code></td><td>Snowflake <code>DIM_PROVIDER</code> SCD Type 2 columns</td></tr>
+<tr><td><code>SOURCE_SYSTEM</code></td><td>Derived</td></tr>
+</table>
+
+<h4>DIM_GEOGRAPHY</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>GEOGRAPHY_KEY</code> (PK)</td><td>Oracle <code>DIM_GEOGRAPHY.geography_key</code></td></tr>
+<tr><td><code>REGION_CODE</code></td><td>Oracle <code>DIM_GEOGRAPHY.region_code</code></td></tr>
+<tr><td><code>REGION_NAME</code></td><td>Oracle <code>DIM_GEOGRAPHY.region_name</code>; Snowflake <code>AGG_QUOTE_PRICE_INDEX.REGION</code></td></tr>
+<tr><td><code>COUNTRY_CODE</code></td><td>Oracle <code>DIM_GEOGRAPHY.country_code</code></td></tr>
+<tr><td><code>POSTCODE_AREA</code></td><td>Snowflake <code>AGG_QUOTE_PRICE_INDEX.POSTCODE_AREA</code>; derived from party postcodes</td></tr>
+</table>
+
+<h4>DIM_VEHICLE</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>VEHICLE_KEY</code> (PK)</td><td>Teradata <code>VEHICLE.VEHICLE_KEY</code></td></tr>
+<tr><td><code>POLICY_KEY</code></td><td>Teradata <code>VEHICLE.POLICY_KEY</code></td></tr>
+<tr><td><code>VRN</code></td><td>Teradata <code>VEHICLE.VRN</code>; InsureCompare <code>MOTOR_RISK.VRN</code> (match key)</td></tr>
+<tr><td><code>MAKE</code></td><td>Both sources</td></tr>
+<tr><td><code>MODEL</code></td><td>Both sources</td></tr>
+<tr><td><code>YEAR_OF_MANUFACTURE</code></td><td>Teradata <code>VEHICLE.YEAR_OF_MANUFACTURE</code>; InsureCompare <code>MOTOR_RISK.YEAR</code></td></tr>
+<tr><td><code>ABI_CODE</code></td><td>Teradata <code>VEHICLE.ABI_CODE</code>; InsureCompare <code>MOTOR_RISK.ABI_GROUP</code></td></tr>
+<tr><td><code>ENGINE_CC</code></td><td>Teradata <code>VEHICLE.ENGINE_CC</code></td></tr>
+<tr><td><code>FUEL_TYPE</code></td><td>Both sources</td></tr>
+<tr><td><code>ESTIMATED_VALUE</code></td><td>Teradata <code>VEHICLE.ESTIMATED_VALUE</code></td></tr>
+<tr><td><code>ANNUAL_MILEAGE</code></td><td>InsureCompare <code>MOTOR_RISK.ANNUAL_MILEAGE</code></td></tr>
+<tr><td><code>NCB_YEARS</code></td><td>InsureCompare <code>MOTOR_RISK.NCB_YEARS</code></td></tr>
+</table>
+
+<h4>DIM_PROPERTY</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>PROPERTY_KEY</code> (PK)</td><td>Teradata <code>PROPERTY.PROPERTY_KEY</code></td></tr>
+<tr><td><code>POLICY_KEY</code></td><td>Teradata <code>PROPERTY.POLICY_KEY</code></td></tr>
+<tr><td><code>ADDRESS_LINE_1</code></td><td>Teradata <code>PROPERTY.ADDRESS_LINE_1</code></td></tr>
+<tr><td><code>POSTCODE</code></td><td>Both sources</td></tr>
+<tr><td><code>PROPERTY_TYPE</code></td><td>Both sources</td></tr>
+<tr><td><code>YEAR_BUILT</code></td><td>Both sources</td></tr>
+<tr><td><code>NUM_BEDROOMS</code></td><td>Teradata <code>PROPERTY.NUM_BEDROOMS</code>; InsureCompare <code>HOME_RISK.BEDROOMS</code></td></tr>
+<tr><td><code>REBUILD_VALUE</code></td><td>Both sources</td></tr>
+<tr><td><code>CONTENTS_VALUE</code></td><td>Both sources</td></tr>
+<tr><td><code>FLOOD_RISK_BAND</code></td><td>Teradata <code>PROPERTY.FLOOD_RISK_BAND</code>; InsureCompare <code>HOME_RISK.FLOOD_RISK</code></td></tr>
+</table>
+
+<h4>DIM_CUSTOMER_SEGMENT</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>SEGMENT_KEY</code> (PK)</td><td>Snowflake <code>DIM_CUSTOMER_SEGMENT.SEGMENT_KEY</code></td></tr>
+<tr><td><code>SEGMENT_CODE</code></td><td>Snowflake <code>DIM_CUSTOMER_SEGMENT.SEGMENT_CODE</code></td></tr>
+<tr><td><code>SEGMENT_NAME</code></td><td>Snowflake <code>DIM_CUSTOMER_SEGMENT.SEGMENT_NAME</code></td></tr>
+<tr><td><code>SEGMENT_DESCRIPTION</code></td><td>Snowflake <code>DIM_CUSTOMER_SEGMENT.SEGMENT_DESCRIPTION</code></td></tr>
+<tr><td><code>AVG_LIFETIME_VALUE</code></td><td>Snowflake <code>DIM_CUSTOMER_SEGMENT.AVG_LIFETIME_VALUE</code></td></tr>
+<tr><td><code>AVG_CONVERSION_RATE</code></td><td>Snowflake <code>DIM_CUSTOMER_SEGMENT.AVG_CONVERSION_RATE</code></td></tr>
+<tr><td><code>CHURN_RISK</code></td><td>Snowflake <code>DIM_CUSTOMER_SEGMENT.CHURN_RISK</code></td></tr>
+</table>
+
+<h3>3.2 Fact Tables</h3>
+
+<h4>FACT_POLICY</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>POLICY_KEY</code> (PK)</td><td>Teradata <code>POLICY.POLICY_KEY</code></td></tr>
+<tr><td><code>POLICY_NUMBER</code></td><td>Teradata <code>POLICY.POLICY_NUMBER</code>; SQL Server <code>POLICY_HEADER.POLICY_NUMBER</code></td></tr>
+<tr><td><code>PARTY_KEY</code> (FK→DIM_PARTY)</td><td>Teradata <code>POLICY.PARTY_KEY</code></td></tr>
+<tr><td><code>PRODUCT_LINE_CODE</code> (FK→DIM_PRODUCT_LINE)</td><td>Teradata <code>POLICY.PRODUCT_LINE_CODE</code></td></tr>
+<tr><td><code>INCEPTION_DATE</code></td><td>Teradata <code>POLICY.INCEPTION_DATE</code></td></tr>
+<tr><td><code>EXPIRY_DATE</code></td><td>Teradata <code>POLICY.EXPIRY_DATE</code></td></tr>
+<tr><td><code>RENEWAL_COUNT</code></td><td>Teradata <code>POLICY.RENEWAL_COUNT</code></td></tr>
+<tr><td><code>STATUS</code></td><td>Teradata <code>POLICY.STATUS</code></td></tr>
+<tr><td><code>CHANNEL_CODE</code> (FK→DIM_CHANNEL)</td><td>Teradata <code>POLICY.CHANNEL_CODE</code></td></tr>
+<tr><td><code>PROVIDER_KEY</code> (FK→DIM_PROVIDER)</td><td>Teradata <code>POLICY.BROKER_KEY</code> → resolved via DIM_PROVIDER</td></tr>
+<tr><td><code>ANNUAL_PREMIUM</code></td><td>Teradata <code>POLICY.ANNUAL_PREMIUM</code></td></tr>
+<tr><td><code>IPT_AMOUNT</code></td><td>Teradata <code>POLICY.IPT_AMOUNT</code></td></tr>
+<tr><td><code>UNDERWRITING_YEAR</code></td><td>Teradata <code>POLICY.UNDERWRITING_YEAR</code></td></tr>
+</table>
+
+<h4>FACT_PREMIUM</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>BOOKING_KEY</code> (PK)</td><td>Oracle <code>FACT_PREMIUM_BOOKING.booking_key</code></td></tr>
+<tr><td><code>PARTY_KEY</code> (FK→DIM_PARTY)</td><td>Oracle <code>FACT_PREMIUM_BOOKING.party_key</code></td></tr>
+<tr><td><code>PRODUCT_LINE_CODE</code> (FK)</td><td>Via Oracle <code>FACT_PREMIUM_BOOKING.product_line_key</code> → <code>DIM_PRODUCT_LINE.product_line_code</code></td></tr>
+<tr><td><code>DATE_KEY</code> (FK→DIM_DATE)</td><td>Oracle <code>FACT_PREMIUM_BOOKING.date_key</code></td></tr>
+<tr><td><code>CHANNEL_CODE</code> (FK)</td><td>Via Oracle <code>FACT_PREMIUM_BOOKING.distribution_key</code> → <code>DIM_DISTRIBUTION.channel_code</code></td></tr>
+<tr><td><code>GEOGRAPHY_KEY</code> (FK→DIM_GEOGRAPHY)</td><td>Oracle <code>FACT_PREMIUM_BOOKING.geography_key</code></td></tr>
+<tr><td><code>GROSS_PREMIUM</code></td><td>Oracle <code>FACT_PREMIUM_BOOKING.gross_premium</code></td></tr>
+<tr><td><code>NET_PREMIUM</code></td><td>Oracle <code>FACT_PREMIUM_BOOKING.net_premium</code></td></tr>
+<tr><td><code>IPT_AMOUNT</code></td><td>Oracle <code>FACT_PREMIUM_BOOKING.ipt_amount</code></td></tr>
+<tr><td><code>COMMISSION_AMOUNT</code></td><td>Oracle <code>FACT_PREMIUM_BOOKING.commission_amount</code></td></tr>
+<tr><td><code>ACQUISITION_COST</code></td><td>Oracle <code>FACT_PREMIUM_COST.acquisition_cost</code></td></tr>
+<tr><td><code>EXPECTED_LOSS_RATIO</code></td><td>Oracle <code>FACT_PREMIUM_COST.expected_loss_ratio</code></td></tr>
+</table>
+
+<h4>FACT_CLAIM</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>CLAIM_KEY</code> (PK)</td><td>SQL Server <code>CLAIM.CLAIM_KEY</code></td></tr>
+<tr><td><code>CLAIM_NUMBER</code></td><td>SQL Server <code>CLAIM.CLAIM_NUMBER</code></td></tr>
+<tr><td><code>POLICY_KEY</code> (FK→FACT_POLICY)</td><td>SQL Server <code>CLAIM.POLICY_KEY</code></td></tr>
+<tr><td><code>PARTY_KEY</code> (FK→DIM_PARTY)</td><td>SQL Server <code>CLAIM.PARTY_KEY</code></td></tr>
+<tr><td><code>PERIL_CODE</code> (FK→DIM_PERIL)</td><td>SQL Server <code>CLAIM.PERIL_CODE</code></td></tr>
+<tr><td><code>DATE_OF_LOSS</code></td><td>SQL Server <code>CLAIM.DATE_OF_LOSS</code></td></tr>
+<tr><td><code>DATE_REPORTED</code></td><td>SQL Server <code>CLAIM.DATE_REPORTED</code></td></tr>
+<tr><td><code>CLAIM_STATUS</code></td><td>SQL Server <code>CLAIM.CLAIM_STATUS</code></td></tr>
+<tr><td><code>LOSS_DESCRIPTION</code></td><td>SQL Server <code>CLAIM.LOSS_DESCRIPTION</code></td></tr>
+<tr><td><code>TOTAL_INCURRED</code></td><td>SQL Server <code>CLAIM.TOTAL_INCURRED</code></td></tr>
+<tr><td><code>FAULT_STATUS</code></td><td>SQL Server <code>CLAIM.FAULT_STATUS</code></td></tr>
+</table>
+
+<h4>FACT_CLAIM_TXN</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>TXN_KEY</code> (PK)</td><td>SQL Server <code>CLAIM_TRANSACTION.TXN_KEY</code></td></tr>
+<tr><td><code>CLAIM_KEY</code> (FK→FACT_CLAIM)</td><td>SQL Server <code>CLAIM_TRANSACTION.CLAIM_KEY</code></td></tr>
+<tr><td><code>TXN_TYPE</code></td><td>SQL Server <code>CLAIM_TRANSACTION.TXN_TYPE</code> (RESERVE/PAYMENT/RECOVERY/EXPENSE)</td></tr>
+<tr><td><code>TXN_DATE</code></td><td>SQL Server <code>CLAIM_TRANSACTION.TXN_DATE</code></td></tr>
+<tr><td><code>TXN_AMOUNT</code></td><td>SQL Server <code>CLAIM_TRANSACTION.TXN_AMOUNT</code></td></tr>
+<tr><td><code>PAYEE_NAME</code></td><td>SQL Server <code>CLAIM_TRANSACTION.PAYEE_NAME</code></td></tr>
+<tr><td><code>PAYMENT_METHOD</code></td><td>SQL Server <code>CLAIM_TRANSACTION.PAYMENT_METHOD</code></td></tr>
+</table>
+
+<h4>FACT_BILLING</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>BILLING_ACCOUNT_KEY</code> (PK)</td><td>SQL Server <code>BILLING_ACCOUNT.BILLING_ACCOUNT_KEY</code></td></tr>
+<tr><td><code>POLICY_KEY</code> (FK→FACT_POLICY)</td><td>SQL Server <code>BILLING_ACCOUNT.POLICY_KEY</code></td></tr>
+<tr><td><code>PARTY_KEY</code> (FK→DIM_PARTY)</td><td>SQL Server <code>BILLING_ACCOUNT.PARTY_KEY</code></td></tr>
+<tr><td><code>PAYMENT_PLAN</code></td><td>SQL Server <code>BILLING_ACCOUNT.PAYMENT_PLAN</code></td></tr>
+<tr><td><code>TOTAL_PREMIUM</code></td><td>SQL Server <code>BILLING_ACCOUNT.TOTAL_PREMIUM</code></td></tr>
+<tr><td><code>BILLING_STATUS</code></td><td>SQL Server <code>BILLING_ACCOUNT.BILLING_STATUS</code></td></tr>
+<tr><td><code>DD_MANDATE_REF</code></td><td>SQL Server <code>BILLING_ACCOUNT.DD_MANDATE_REF</code></td></tr>
+</table>
+
+<h4>FACT_INSTALMENT</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>INSTALMENT_KEY</code> (PK)</td><td>SQL Server <code>INSTALMENT.INSTALMENT_KEY</code></td></tr>
+<tr><td><code>BILLING_ACCOUNT_KEY</code> (FK→FACT_BILLING)</td><td>SQL Server <code>INSTALMENT.BILLING_ACCOUNT_KEY</code></td></tr>
+<tr><td><code>INSTALMENT_NUMBER</code></td><td>SQL Server <code>INSTALMENT.INSTALMENT_NUMBER</code></td></tr>
+<tr><td><code>DUE_DATE</code></td><td>SQL Server <code>INSTALMENT.DUE_DATE</code></td></tr>
+<tr><td><code>AMOUNT_DUE</code></td><td>SQL Server <code>INSTALMENT.AMOUNT_DUE</code></td></tr>
+<tr><td><code>AMOUNT_PAID</code></td><td>SQL Server <code>INSTALMENT.AMOUNT_PAID</code></td></tr>
+<tr><td><code>PAID_DATE</code></td><td>SQL Server <code>INSTALMENT.PAID_DATE</code></td></tr>
+<tr><td><code>STATUS</code></td><td>SQL Server <code>INSTALMENT.STATUS</code></td></tr>
+</table>
+
+<h4>FACT_COMMERCIAL_PREMIUM</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>PREMIUM_KEY</code> (PK)</td><td>TPC-DS <code>FACT_COMMERCIAL_PREMIUM.premium_key</code></td></tr>
+<tr><td><code>PARTY_KEY</code> (FK→DIM_PARTY)</td><td>TPC-DS <code>FACT_COMMERCIAL_PREMIUM.party_key</code></td></tr>
+<tr><td><code>PRODUCT_LINE_CODE</code> (FK)</td><td>Via TPC-DS <code>product_line_key</code> → <code>DIM_PRODUCT_LINE</code></td></tr>
+<tr><td><code>PROVIDER_KEY</code> (FK→DIM_PROVIDER)</td><td>TPC-DS <code>FACT_COMMERCIAL_PREMIUM.partner_key</code> → DIM_PROVIDER</td></tr>
+<tr><td><code>DATE_KEY</code> (FK→DIM_DATE)</td><td>TPC-DS <code>FACT_COMMERCIAL_PREMIUM.date_key</code></td></tr>
+<tr><td><code>GROSS_PREMIUM</code></td><td>TPC-DS <code>FACT_COMMERCIAL_PREMIUM.gross_premium</code> (re-cast of <code>ss_sales_price</code>)</td></tr>
+<tr><td><code>NET_PREMIUM</code></td><td>TPC-DS <code>FACT_COMMERCIAL_PREMIUM.net_premium</code></td></tr>
+<tr><td><code>IPT_AMOUNT</code></td><td>TPC-DS <code>FACT_COMMERCIAL_PREMIUM.ipt_amount</code></td></tr>
+<tr><td><code>COMMISSION_AMOUNT</code></td><td>TPC-DS <code>FACT_COMMERCIAL_PREMIUM.commission_amount</code></td></tr>
+</table>
+
+<h4>FACT_COMMERCIAL_CLAIM</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>CLAIM_KEY</code> (PK)</td><td>TPC-DS <code>FACT_COMMERCIAL_CLAIM.claim_key</code></td></tr>
+<tr><td><code>CLAIM_NUMBER</code></td><td>TPC-DS <code>FACT_COMMERCIAL_CLAIM.claim_number</code></td></tr>
+<tr><td><code>PARTY_KEY</code> (FK→DIM_PARTY)</td><td>TPC-DS <code>FACT_COMMERCIAL_CLAIM.party_key</code></td></tr>
+<tr><td><code>PERIL_CODE</code> (FK→DIM_PERIL)</td><td>TPC-DS <code>FACT_COMMERCIAL_CLAIM.peril_code</code></td></tr>
+<tr><td><code>DATE_OF_LOSS_KEY</code> (FK→DIM_DATE)</td><td>TPC-DS <code>FACT_COMMERCIAL_CLAIM.date_of_loss_key</code></td></tr>
+<tr><td><code>CLAIM_STATUS</code></td><td>TPC-DS <code>FACT_COMMERCIAL_CLAIM.claim_status</code></td></tr>
+<tr><td><code>INCURRED_AMOUNT</code></td><td>TPC-DS <code>FACT_COMMERCIAL_CLAIM.incurred_amount</code> (re-cast of <code>sr_return_amt</code>)</td></tr>
+<tr><td><code>PAID_AMOUNT</code></td><td>TPC-DS <code>FACT_COMMERCIAL_CLAIM.paid_amount</code></td></tr>
+<tr><td><code>RESERVE_AMOUNT</code></td><td>TPC-DS <code>FACT_COMMERCIAL_CLAIM.reserve_amount</code></td></tr>
+</table>
+
+<h4>FACT_QUOTE</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>QUOTE_KEY</code> (PK)</td><td>InsureCompare <code>QUOTE.QUOTE_KEY</code></td></tr>
+<tr><td><code>QUOTE_REQUEST_KEY</code> (FK→FACT_QUOTE_REQUEST)</td><td>InsureCompare <code>QUOTE.QUOTE_REQUEST_KEY</code></td></tr>
+<tr><td><code>PROVIDER_KEY</code> (FK→DIM_PROVIDER)</td><td>InsureCompare <code>QUOTE.PROVIDER_KEY</code></td></tr>
+<tr><td><code>ANNUAL_PREMIUM</code></td><td>InsureCompare <code>QUOTE.ANNUAL_PREMIUM</code></td></tr>
+<tr><td><code>MONTHLY_PREMIUM</code></td><td>InsureCompare <code>QUOTE.MONTHLY_PREMIUM</code></td></tr>
+<tr><td><code>IPT_AMOUNT</code></td><td>InsureCompare <code>QUOTE.IPT_AMOUNT</code></td></tr>
+<tr><td><code>COVER_LEVEL</code></td><td>InsureCompare <code>QUOTE.COVER_LEVEL</code></td></tr>
+<tr><td><code>PROVIDER_RANK</code></td><td>InsureCompare <code>QUOTE.PROVIDER_RANK</code></td></tr>
+<tr><td><code>QUOTE_STATUS</code></td><td>InsureCompare <code>QUOTE.QUOTE_STATUS</code></td></tr>
+</table>
+
+<h4>FACT_QUOTE_REQUEST</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>QUOTE_REQUEST_KEY</code> (PK)</td><td>InsureCompare <code>QUOTE_REQUEST.QUOTE_REQUEST_KEY</code></td></tr>
+<tr><td><code>PARTY_KEY</code> (FK→DIM_PARTY)</td><td>Via InsureCompare <code>QUOTE_REQUEST.CUSTOMER_KEY</code> → <code>CUSTOMER_PROFILE.PARTY_KEY</code></td></tr>
+<tr><td><code>PRODUCT_LINE_CODE</code> (FK)</td><td>InsureCompare <code>QUOTE_REQUEST.PRODUCT_LINE</code></td></tr>
+<tr><td><code>REQUEST_TIMESTAMP</code></td><td>InsureCompare <code>QUOTE_REQUEST.REQUEST_TIMESTAMP</code></td></tr>
+<tr><td><code>POSTCODE</code></td><td>InsureCompare <code>QUOTE_REQUEST.POSTCODE</code></td></tr>
+<tr><td><code>NUM_QUOTES_RETURNED</code></td><td>InsureCompare <code>QUOTE_REQUEST.NUM_QUOTES_RETURNED</code></td></tr>
+<tr><td><code>CHEAPEST_PREMIUM</code></td><td>InsureCompare <code>QUOTE_REQUEST.CHEAPEST_PREMIUM</code></td></tr>
+<tr><td><code>MEDIAN_PREMIUM</code></td><td>InsureCompare <code>QUOTE_REQUEST.MEDIAN_PREMIUM</code></td></tr>
+<tr><td><code>DEVICE_TYPE</code></td><td>InsureCompare <code>QUOTE_REQUEST.DEVICE_TYPE</code></td></tr>
+<tr><td><code>REFERRAL_SOURCE</code></td><td>InsureCompare <code>QUOTE_REQUEST.REFERRAL_SOURCE</code></td></tr>
+</table>
+
+<h4>FACT_CONVERSION</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>CONVERSION_KEY</code> (PK)</td><td>InsureCompare <code>CONVERSION.CONVERSION_KEY</code></td></tr>
+<tr><td><code>QUOTE_KEY</code> (FK→FACT_QUOTE)</td><td>InsureCompare <code>CONVERSION.QUOTE_KEY</code></td></tr>
+<tr><td><code>PARTY_KEY</code> (FK→DIM_PARTY)</td><td>Via InsureCompare <code>CONVERSION.CUSTOMER_KEY</code> → <code>CUSTOMER_PROFILE.PARTY_KEY</code></td></tr>
+<tr><td><code>PROVIDER_KEY</code> (FK→DIM_PROVIDER)</td><td>InsureCompare <code>CONVERSION.PROVIDER_KEY</code></td></tr>
+<tr><td><code>CONVERSION_TIMESTAMP</code></td><td>InsureCompare <code>CONVERSION.CONVERSION_TIMESTAMP</code></td></tr>
+<tr><td><code>ANNUAL_PREMIUM</code></td><td>InsureCompare <code>CONVERSION.ANNUAL_PREMIUM</code></td></tr>
+<tr><td><code>PAYMENT_METHOD</code></td><td>InsureCompare <code>CONVERSION.PAYMENT_METHOD</code></td></tr>
+<tr><td><code>COMMISSION_EARNED</code></td><td>InsureCompare <code>CONVERSION.COMMISSION_EARNED</code></td></tr>
+<tr><td><code>CASHBACK_AMOUNT</code></td><td>InsureCompare <code>CONVERSION.CASHBACK_AMOUNT</code></td></tr>
+</table>
+
+<h4>FACT_DIGITAL_FUNNEL</h4>
+<table>
+<tr><th>Target Column</th><th>Source(s)</th></tr>
+<tr><td><code>FUNNEL_KEY</code> (PK)</td><td>Snowflake <code>FACT_DAILY_FUNNEL.FUNNEL_KEY</code></td></tr>
+<tr><td><code>DATE_KEY</code> (FK→DIM_DATE)</td><td>Snowflake <code>FACT_DAILY_FUNNEL.DATE_KEY</code></td></tr>
+<tr><td><code>PRODUCT_LINE_CODE</code> (FK)</td><td>Snowflake <code>FACT_DAILY_FUNNEL.PRODUCT_LINE</code></td></tr>
+<tr><td><code>DEVICE_TYPE</code></td><td>Snowflake <code>FACT_DAILY_FUNNEL.DEVICE_TYPE</code></td></tr>
+<tr><td><code>TOTAL_SESSIONS</code></td><td>Snowflake <code>FACT_DAILY_FUNNEL.TOTAL_SESSIONS</code></td></tr>
+<tr><td><code>UNIQUE_VISITORS</code></td><td>Snowflake <code>FACT_DAILY_FUNNEL.UNIQUE_VISITORS</code></td></tr>
+<tr><td><code>QUOTES_STARTED</code></td><td>Snowflake <code>FACT_DAILY_FUNNEL.QUOTES_STARTED</code></td></tr>
+<tr><td><code>QUOTES_COMPLETED</code></td><td>Snowflake <code>FACT_DAILY_FUNNEL.QUOTES_COMPLETED</code></td></tr>
+<tr><td><code>PURCHASES</code></td><td>Snowflake <code>FACT_DAILY_FUNNEL.PURCHASES</code></td></tr>
+<tr><td><code>TOTAL_PREMIUM_BOUND</code></td><td>Snowflake <code>FACT_DAILY_FUNNEL.TOTAL_PREMIUM_BOUND</code></td></tr>
+<tr><td><code>TOTAL_COMMISSION</code></td><td>Snowflake <code>FACT_DAILY_FUNNEL.TOTAL_COMMISSION</code></td></tr>
+</table>
+
+<!-- ════════════════════════════════════════════════════════════
+     SECTION 4 — MIGRATION & DIALECT MAPPING
+     ════════════════════════════════════════════════════════════ -->
+<h2 id="s4">4. Migration &amp; Dialect Mapping</h2>
+
+<h3>4.1 Dialect Rewrite Table</h3>
+<p>Each source dialect requires specific rewrites to reach the target ANSI/Databricks SQL.
+<code>lakebridge-fixtures/</code> provides the translation rubric with thousands of paired
+source→expected SQL files.</p>
+
+<table>
+<tr><th>Source Dialect</th><th>Platform</th><th>Key Constructs to Rewrite</th><th>Target Equivalent</th></tr>
+<tr>
+  <td><strong>Teradata BTEQ</strong></td><td>Teradata</td>
+  <td><code>.LOGON/.LOGOFF</code>, <code>.IF ERRORCODE</code>, <code>.GOTO</code>, <code>.SET ERRORLEVEL</code>, <code>SET TABLE / FALLBACK</code>, <code>UNIQUE PRIMARY INDEX</code>, <code>DATE FORMAT 'YYYY-MM-DD'</code>, <code>CREATE MULTISET TABLE … AS … WITH DATA</code></td>
+  <td>Remove session commands; <code>CREATE TABLE</code> (standard); use <code>PRIMARY KEY</code>; standard <code>DATE</code> type; <code>CREATE TABLE AS SELECT</code></td>
+</tr>
+<tr>
+  <td><strong>Teradata MultiLoad</strong></td><td>Teradata</td>
+  <td><code>.LAYOUT</code>, <code>.FIELD</code>, <code>.DML LABEL</code>, <code>.IMPORT INFILE</code>, <code>.BEGIN MLOAD</code>/<code>.END MLOAD</code></td>
+  <td>Replace with <code>COPY INTO</code> (Snowflake/Databricks) or bulk <code>INSERT</code>; staging table + merge pattern</td>
+</tr>
+<tr>
+  <td><strong>Teradata FastLoad</strong></td><td>Teradata</td>
+  <td><code>DEFINE</code>, <code>BEGIN LOADING</code>/<code>END LOADING</code>, <code>CAST(:field AS DATE)</code></td>
+  <td>Replace with <code>COPY INTO</code> or file-based bulk load</td>
+</tr>
+<tr>
+  <td><strong>Oracle PL/SQL</strong></td><td>Oracle</td>
+  <td><code>NUMBER</code>/<code>VARCHAR2</code>, range <code>PARTITION BY RANGE</code>, <code>MATERIALIZED VIEW … ENABLE QUERY REWRITE</code>, <code>NVL()</code>, <code>COMMENT ON</code>, <code>TO_DATE()</code> with NLS, sequence-based keys</td>
+  <td><code>INT</code>/<code>VARCHAR</code>; standard partitioning or Delta; regular views (or MV if supported); <code>COALESCE()</code>; <code>COMMENT</code> syntax; <code>CAST(… AS DATE)</code></td>
+</tr>
+<tr>
+  <td><strong>T-SQL</strong></td><td>SQL Server 2019</td>
+  <td><code>IDENTITY(1,1)</code>, <code>[brackets]</code>, <code>GETDATE()</code>, <code>DATETIME2</code>, <code>GO</code> batch separator, <code>CREATE OR ALTER</code>, <code>EXEC('CREATE SCHEMA …')</code>, <code>NONCLUSTERED INDEX</code>, <code>DATEDIFF()</code></td>
+  <td><code>GENERATED ALWAYS AS IDENTITY</code> or sequence; remove brackets; <code>CURRENT_TIMESTAMP</code>; <code>TIMESTAMP</code>; remove <code>GO</code>; <code>CREATE OR REPLACE</code>; standard <code>CREATE SCHEMA</code>; standard index; <code>DATEDIFF()</code> (Databricks) or <code>DATE_DIFF()</code></td>
+</tr>
+<tr>
+  <td><strong>ANSI SQL (TPC-DS)</strong></td><td>Netezza / generic</td>
+  <td>Mostly standard. Legacy TPC-DS column references (<code>i_item_sk</code>, <code>s_store_sk</code>, <code>d_date_sk</code>, <code>ca_address_sk</code>) retained for compatibility</td>
+  <td>Drop legacy columns or retain as nullable; standard DDL</td>
+</tr>
+<tr>
+  <td><strong>Snowflake SQL</strong></td><td>Snowflake</td>
+  <td><code>VARIANT</code> type, <code>TIMESTAMP_NTZ</code>, <code>BOOLEAN</code>, <code>CREATE … IF NOT EXISTS</code>, <code>METADATA$FILENAME</code>, Snowpipe <code>COPY INTO</code>, streams/tasks, <code>$1</code> column references</td>
+  <td><code>VARIANT</code>→<code>STRING</code>/<code>JSON</code>; <code>TIMESTAMP</code>; <code>BOOLEAN</code> (supported in Databricks); standard <code>CREATE TABLE</code>; replace Snowpipe with Auto Loader; replace streams/tasks with Delta Live Tables or Workflows</td>
+</tr>
+</table>
+
+<h3>4.2 ETL / Orchestration Replacement</h3>
+
+<table>
+<tr><th>Current Component</th><th>Platform</th><th>Target Replacement</th></tr>
+<tr><td>Informatica IICS Command Task → BTEQ MDM sync</td><td>Informatica + Teradata</td><td>Single ELT pipeline: <code>MERGE INTO dim_party</code> from all source staging tables, orchestrated by Databricks Workflows or dbt</td></tr>
+<tr><td>SSIS packages (full-refresh <code>usp_Load*</code> procs)</td><td>SQL Server + SSIS</td><td>dbt models or Databricks notebooks; incremental <code>MERGE</code> instead of truncate-and-reload</td></tr>
+<tr><td>Oracle Materialized Views (<code>MV_MONTHLY_PREMIUM_SUMMARY</code>, <code>MV_CHANNEL_LOB_PREMIUM</code>)</td><td>Oracle</td><td>dbt incremental models or Delta Live Tables with scheduled refresh</td></tr>
+<tr><td>Snowflake Snowpipe + streams/tasks</td><td>Snowflake</td><td>Databricks Auto Loader for continuous ingestion; Delta Live Tables for CDC processing</td></tr>
+<tr><td>Shell-embedded BTEQ (<code>load_pandc_policy_admin.ksh</code>)</td><td>Teradata + bash</td><td>Databricks notebook or dbt seed; parameterised SQL</td></tr>
+<tr><td>Per-division <code>PARTY_SYNC_*</code> tables (CTAS)</td><td>Teradata (MDM)</td><td>Eliminated — single <code>DIM_PARTY</code> replaces per-division sync</td></tr>
+</table>
+
+<h3>4.3 Lakebridge Translation Rubric</h3>
+<p>The <code>lakebridge-fixtures/resources/functional/</code> directory contains dialect-specific test cases
+organised by source platform:</p>
+<ul>
+<li><code>teradata/</code> — BTEQ constructs, <code>QUALIFY</code>, <code>CASESPECIFIC</code>, <code>SAMPLE</code>, date arithmetic</li>
+<li><code>tsql/</code> — <code>TOP</code>, <code>CROSS APPLY</code>, <code>IIF</code>, <code>STRING_AGG</code>, <code>DATEADD</code>/<code>DATEDIFF</code></li>
+<li><code>oracle/</code> — <code>ROWNUM</code>, <code>CONNECT BY</code>, <code>NVL2</code>, <code>DECODE</code>, hierarchical queries</li>
+<li><code>snowflake/</code> — <code>FLATTEN</code>, <code>OBJECT_CONSTRUCT</code>, <code>LATERAL</code>, <code>QUALIFY</code></li>
+</ul>
+<p>Each pair provides source SQL and expected Databricks SQL translation, serving as the
+validation rubric for automated or manual dialect rewriting.</p>
+
+<!-- ════════════════════════════════════════════════════════════
+     SECTION 5 — COST & SYNERGY ASSESSMENT
+     ════════════════════════════════════════════════════════════ -->
+<h2 id="s5">5. Cost &amp; Synergy Assessment</h2>
+
+<h3>5.1 Redundancy Elimination</h3>
+
+<h4>Platform Retirement</h4>
+<table>
+<tr><th>Action</th><th>Platforms Affected</th><th>Objects Retired</th><th>Impact</th></tr>
+<tr><td>Consolidate to single lakehouse</td><td>Teradata, Oracle, SQL Server (×2), Netezza/TPC-DS, Snowflake</td><td>6 independent database platforms → 1</td><td>Eliminate 5 platform licences; single operational team; unified SLA</td></tr>
+<tr><td>Retire Informatica MDM sync</td><td>Informatica IICS</td><td><code>PARTY_DIVISION_MAP</code>, <code>PARTY_MDM_STAGE</code>, <code>PARTY_SYNC_ORACLE</code>, <code>PARTY_SYNC_SQLSERVER</code>, <code>PARTY_SYNC_TPCDS</code> (5 tables + orchestration)</td><td>Single <code>DIM_PARTY</code> eliminates need for cross-platform sync entirely</td></tr>
+<tr><td>Retire SSIS ETL</td><td>SQL Server / SSIS</td><td><code>usp_LoadClaimSeedData</code>, <code>usp_LoadBillingSeedData</code>, SSIS package XMLs</td><td>Replaced by dbt/ELT; no SSIS server required</td></tr>
+</table>
+
+<h4>Party Dedup</h4>
+<table>
+<tr><th>Dedup Category</th><th>Records Before</th><th>Records After</th><th>Reduction</th></tr>
+<tr><td>P&amp;C cross-division party copies</td><td>~26,775 (10,500 + 7,875 + 5,250 + 3,150)</td><td>10,500</td><td>~16,275 duplicate rows eliminated</td></tr>
+<tr><td>InsureCompare overlap</td><td>15,000 + 10,500 = 25,500</td><td>~23,400 unique</td><td>~2,100 duplicate identities merged</td></tr>
+<tr><td><strong>Combined</strong></td><td><strong>~41,775 party rows across all systems</strong></td><td><strong>~23,400 unique</strong></td><td><strong>~44% reduction</strong></td></tr>
+</table>
+
+<h4>Dimension Collapse</h4>
+<table>
+<tr><th>Dimension</th><th>Copies Before</th><th>Copies After</th><th>Tables Eliminated</th></tr>
+<tr><td>DIM_DATE</td><td>6 (Teradata, Oracle, SQL Server, TPC-DS, IC SQL Server, IC Snowflake)</td><td>1</td><td>5</td></tr>
+<tr><td>DIM_PRODUCT_LINE</td><td>5 (Teradata, Oracle, SQL Server, TPC-DS, IC SQL Server)</td><td>1</td><td>4</td></tr>
+<tr><td>DIM_CHANNEL</td><td>4 (Teradata, SQL Server, TPC-DS, Oracle DIM_DISTRIBUTION)</td><td>1</td><td>3</td></tr>
+<tr><td>DIM_PERIL</td><td>3 (Teradata, SQL Server, TPC-DS)</td><td>1</td><td>2</td></tr>
+<tr><td>DIM_BROKER/PROVIDER</td><td>4 (Teradata DIM_BROKER, Oracle DIM_DISTRIBUTION, TPC-DS DIM_AFFINITY_PARTNER, IC PANEL_PROVIDER + Snowflake DIM_PROVIDER)</td><td>1</td><td>4</td></tr>
+<tr><td>Party/Policyholder/Claimant</td><td>5 (Teradata, Oracle, SQL Server, TPC-DS, IC)</td><td>1</td><td>4</td></tr>
+<tr><td><strong>Total dimension tables eliminated</strong></td><td></td><td></td><td><strong>22</strong></td></tr>
+</table>
+
+<h3>5.2 Synergies</h3>
+
+<h4>Single-Customer 360</h4>
+<p>With all ~23,400 unique customers in a single <code>DIM_PARTY</code>, the business gains:</p>
+<ul>
+<li><strong>Unified customer view</strong> — policies, premiums, claims, billing, quotes, digital sessions,
+and conversion history joined by a single key, replacing 5+ separate party tables</li>
+<li><strong>Cross-system analytics</strong> — e.g. "which InsureCompare quote-to-bind customers also have
+open claims in the P&amp;C estate?" — currently requires cross-platform JDBC joins</li>
+<li><strong>Consistent golden record</strong> — dedup rules (P&amp;C master for name/DOB/address, InsureCompare
+for email/phone) produce a single trusted profile</li>
+</ul>
+
+<h4>Cross-Sell on Overlap + Net-New</h4>
+<table>
+<tr><th>Segment</th><th>Size</th><th>Opportunity</th></tr>
+<tr><td>P&amp;C policyholders also in InsureCompare</td><td>~2,100</td><td>Already comparing quotes — retention risk. Target with loyalty rewards, competitive renewal offers, multi-product bundles. Currently invisible without cross-estate join.</td></tr>
+<tr><td>InsureCompare-only (net-new)</td><td>~12,900</td><td>Digital-native consumers. Convert to full P&amp;C policyholders via direct underwriting. 200k quotes provide rich risk/pricing data.</td></tr>
+<tr><td>P&amp;C only (no InsureCompare)</td><td>~8,400</td><td>Drive to InsureCompare for renewal quoting; add digital engagement (app, push, cashback). Move to digital-first servicing.</td></tr>
+</table>
+
+<h4>Provider / Broker FCA Consolidation</h4>
+<p>4 confirmed FCA-number matches across InsureCompare panel providers and P&amp;C brokers
+(Aviva, Direct Line, Admiral, AXA). Consolidating into a single <code>DIM_PROVIDER</code> keyed by
+FCA number enables:</p>
+<ul>
+<li>Unified commission reporting across both broker and panel channels</li>
+<li>Negotiate combined volume discounts with groups operating in both capacities</li>
+<li>Single view of provider performance (quote rates, claim costs, API response times)</li>
+</ul>
+
+<h4>Premium Benchmarking</h4>
+<p>The InsureCompare <code>AGG_QUOTE_PRICE_INDEX</code> (daily market premiums by product/region) can be
+directly compared against the P&amp;C estate's <code>FACT_PREMIUM_BOOKING</code> (actual booked premiums):</p>
+<ul>
+<li><strong>Competitive positioning:</strong> are our booked premiums above or below market median?</li>
+<li><strong>Regional pricing:</strong> overlay InsureCompare postcode-level index with Oracle geography-level GWP</li>
+<li><strong>Product strategy:</strong> compare our Motor/Home/Travel/Pet pricing vs. the panel of 30 providers</li>
+<li><strong>Conversion efficiency:</strong> correlate InsureCompare conversion rates with P&amp;C claim frequency
+to identify profitable segments</li>
+</ul>
+
+<h3>5.3 Quantified Benefits Summary</h3>
+<table>
+<tr><th>Benefit Category</th><th>Metric</th><th>Value</th></tr>
+<tr><td>Platform retirement</td><td>Database platforms eliminated</td><td>5 of 6 (retain 1 lakehouse)</td></tr>
+<tr><td>Party dedup</td><td>Duplicate party rows eliminated</td><td>~18,375 (~44% of total)</td></tr>
+<tr><td>Dimension collapse</td><td>Redundant dimension tables eliminated</td><td>22</td></tr>
+<tr><td>ETL simplification</td><td>ETL tools retired (Informatica, SSIS)</td><td>2 → single ELT (dbt/Workflows)</td></tr>
+<tr><td>MDM retirement</td><td>Cross-platform sync objects eliminated</td><td>5 tables + 1 orchestration script</td></tr>
+<tr><td>Customer 360</td><td>Unified customer base</td><td>~23,400 unique (from ~41,775 rows)</td></tr>
+<tr><td>Cross-sell addressable</td><td>Overlap segment for targeting</td><td>~2,100 + ~12,900 net-new</td></tr>
+<tr><td>Provider consolidation</td><td>Confirmed FCA matches</td><td>4 groups (deduped from 80 total broker+provider records)</td></tr>
+</table>
+
+<hr/>
+<p><em>Generated from the P&amp;C Insurance Source Data Estate.
+See <code>docs/consolidation-blueprint.md</code> for the GitHub-flavored Markdown version
+and <code>target/</code> for the scaffolded consolidated-model DDL.</em></p>
+
+</body>
+</html>
