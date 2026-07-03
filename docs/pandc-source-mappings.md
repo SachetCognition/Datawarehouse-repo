@@ -4,8 +4,8 @@
 
 This document maps every sample table/column from the assembled source repos
 to its P&C insurance entity/attribute, per division and platform dialect.
-It also lists which conformed policyholders (by `PARTY_KEY`) are shared across
-which divisions.
+It also documents the cross-division distribution of 10,500 conformed
+policyholders (by `PARTY_KEY`) and the seed data volumes.
 
 ---
 
@@ -59,32 +59,32 @@ which divisions.
 
 | P&C Table | P&C Role | Source Script | Dialect |
 |---|---|---|---|
-| `DIM_PARTY` | Conformed policyholder (all 20) | `pandc_policy_admin_ddl.bteq` | BTEQ/Teradata SQL |
+| `DIM_PARTY` | Conformed policyholder (all 10,500) | `pandc_policy_admin_ddl.bteq` | BTEQ/Teradata SQL |
 | `DIM_PRODUCT_LINE` | LOB reference | `load_pandc_policy_admin.ksh` | BTEQ embedded in ksh |
 | `DIM_CHANNEL` | Distribution channel reference | `load_pandc_policy_admin.ksh` | BTEQ embedded in ksh |
-| `DIM_BROKER` | Broker / Affinity partner reference | `load_pandc_policy_admin.ksh` | BTEQ embedded in ksh |
+| `DIM_BROKER` | Broker / Affinity partner reference (50) | `load_pandc_policy_admin.ksh` | BTEQ embedded in ksh |
 | `DIM_PERIL` | Peril codes (ACC, THEFT, FIRE, etc.) | `load_pandc_policy_admin.ksh` | BTEQ embedded in ksh |
 | `DIM_DATE` | Calendar dimension | `pandc_policy_admin_ddl.bteq` | BTEQ |
-| `POLICY` | Policy header (25 policies) | `ML_pandc_policy.mld` | MultiLoad |
+| `POLICY` | Policy header (15,662 policies) | `ML_pandc_policy.mld` | MultiLoad |
 | `COVERAGE` | Policy sections / coverages | `pandc_policy_admin_ddl.bteq` | BTEQ |
-| `VEHICLE` | Motor insured object | `pandc_policy_admin_ddl.bteq` | BTEQ |
-| `PROPERTY` | Home insured object | `pandc_policy_admin_ddl.bteq` | BTEQ |
+| `VEHICLE` | Motor insured object (5,705) | `pandc_policy_admin_ddl.bteq` | BTEQ |
+| `PROPERTY` | Home insured object (4,675) | `pandc_policy_admin_ddl.bteq` | BTEQ |
 
 ### Key Column Mappings
 
 | Column | P&C Entity | Notes |
 |---|---|---|
-| `PARTY_KEY` | DIM_PARTY | Conformed key (integer, 100001-100020) |
+| `PARTY_KEY` | DIM_PARTY | Conformed key (integer, 100001-110500) |
 | `PARTY_REF` | DIM_PARTY | Business key (`AGS-NNNNNNN`) |
 | `NI_NUMBER` | DIM_PARTY | UK National Insurance number |
-| `POLICY_KEY` | POLICY | Surrogate key (200001-200025) |
+| `POLICY_KEY` | POLICY | Surrogate key (200001-215662) |
 | `POLICY_NUMBER` | POLICY | Business key (`POL-MMYY-NNNNNN`) |
 | `PRODUCT_LINE_CODE` | DIM_PRODUCT_LINE | `MOT`/`HOM`/`TRV`/`PET` |
 | `CHANNEL_CODE` | DIM_CHANNEL | `BRK`/`PCW`/`DIR`/`AFF` |
 | `BROKER_KEY` | DIM_BROKER | FK to broker (nullable for direct) |
 | `VRN` | VEHICLE | UK Vehicle Registration Number |
 | `ABI_CODE` | VEHICLE | ABI insurance group code |
-| `PROPERTY_TYPE` | PROPERTY | DETACHED/SEMI/TERRACE/FLAT |
+| `PROPERTY_TYPE` | PROPERTY | DETACHED/SEMI/TERRACE/FLAT/BUNGALOW |
 | `FLOOD_RISK_BAND` | PROPERTY | LOW/MED/HIGH |
 
 ### Existing Teradata Scripts (Retained)
@@ -104,19 +104,19 @@ which divisions.
 
 | P&C Table | Schema | P&C Role | Dialect |
 |---|---|---|---|
-| `DIM_CLAIMANT` | `dim` | Conformed party (12 of 20) | T-SQL |
+| `DIM_CLAIMANT` | `dim` | Conformed party (~5,250 of 10,500) | T-SQL |
 | `DIM_PRODUCT_LINE` | `dim` | LOB reference | T-SQL |
 | `DIM_PERIL` | `dim` | Peril codes | T-SQL |
 | `DIM_CHANNEL` | `dim` | Distribution channel | T-SQL |
 | `DIM_DATE` | `dim` | Calendar dimension | T-SQL |
 | `POLICY_HEADER` | `claims` | Policy reference copy | T-SQL |
-| `CLAIM` | `claims` | Claim header (12 claims) | T-SQL |
-| `CLAIM_TRANSACTION` | `claims` | Reserve / Payment / Recovery / Expense | T-SQL |
+| `CLAIM` | `claims` | Claim header (4,179 claims) | T-SQL |
+| `CLAIM_TRANSACTION` | `claims` | Reserve / Payment / Recovery / Expense (11,331) | T-SQL |
 | `VW_RESERVE` | `claims` | Filtered view (reserves only) | T-SQL |
 | `VW_PAYMENT` | `claims` | Filtered view (payments only) | T-SQL |
 | `VW_CLAIMS_ANALYSIS` | `claims` | Reporting view with derived columns | T-SQL |
-| `BILLING_ACCOUNT` | `billing` | Billing / payment plan | T-SQL |
-| `INSTALMENT` | `billing` | Monthly instalment schedule | T-SQL |
+| `BILLING_ACCOUNT` | `billing` | Billing / payment plan (15,662) | T-SQL |
+| `INSTALMENT` | `billing` | Monthly instalment schedule (113,135) | T-SQL |
 | `usp_LoadClaimSeedData` | `claims` | SSIS-style full-refresh seed proc | T-SQL |
 | `usp_LoadBillingSeedData` | `billing` | SSIS-style full-refresh seed proc | T-SQL |
 
@@ -125,9 +125,9 @@ which divisions.
 | Column | P&C Entity | Notes |
 |---|---|---|
 | `PARTY_KEY` | DIM_CLAIMANT | Conformed cross-division key |
-| `CLAIM_KEY` | CLAIM | Surrogate key (400001-400012) |
+| `CLAIM_KEY` | CLAIM | Surrogate key (400001-404179) |
 | `CLAIM_NUMBER` | CLAIM | Business key (`CLM-NNNNNN`) |
-| `PERIL_CODE` | DIM_PERIL | ACC/THEFT/FIRE/FLOOD/WS/LIAB |
+| `PERIL_CODE` | DIM_PERIL | ACC/THEFT/FIRE/FLOOD/WS/LIAB/SUBSID/ESCAPE/STORM/IMPACT |
 | `FAULT_STATUS` | CLAIM | AT_FAULT / NON_FAULT / SPLIT |
 | `TXN_TYPE` | CLAIM_TRANSACTION | RESERVE / PAYMENT / RECOVERY / EXPENSE |
 | `BILLING_STATUS` | BILLING_ACCOUNT | CURRENT / ARREARS / PAID_UP / DEFAULT |
@@ -153,7 +153,7 @@ which divisions.
 |---|---|---|---|
 | `store_sales` | `FACT_COMMERCIAL_PREMIUM` | Commercial premium bookings | ANSI SQL |
 | `store_returns` | `FACT_COMMERCIAL_CLAIM` | Commercial claims | ANSI SQL |
-| `customer` | `DIM_PARTY` | Conformed party (8 of 20) | ANSI SQL |
+| `customer` | `DIM_PARTY` | Conformed party (~3,150 of 10,500) | ANSI SQL |
 | `item` | `DIM_PRODUCT_LINE` | Commercial products (Fleet, Property, Liability) | ANSI SQL |
 | `store` | `DIM_AFFINITY_PARTNER` | Affinity partners / MGAs / brokers | ANSI SQL |
 | `promotion` | `DIM_CAMPAIGN` | Marketing campaigns | ANSI SQL |
@@ -186,55 +186,49 @@ which divisions.
 ### MDM Flow
 
 ```
-Teradata (DIM_PARTY, all 20) ──> PARTY_MDM_STAGE
-                                    │
-                        ┌───────────┼───────────┐
-                        ▼           ▼           ▼
-               PARTY_SYNC_ORACLE  PARTY_SYNC_SQLSERVER  PARTY_SYNC_TPCDS
-               (15 parties)       (12 parties)          (8 parties)
-                        │           │           │
-                        ▼           ▼           ▼
-               Oracle           SQL Server    TPC-DS
-               DIM_POLICYHOLDER DIM_CLAIMANT  DIM_PARTY
+Teradata (DIM_PARTY, all 10,500) ──> PARTY_MDM_STAGE
+                                         │
+                         ┌───────────────┼───────────────┐
+                         ▼               ▼               ▼
+                PARTY_SYNC_ORACLE  PARTY_SYNC_SQLSERVER  PARTY_SYNC_TPCDS
+                (~7,875 parties)   (~5,250 parties)      (~3,150 parties)
+                         │               │               │
+                         ▼               ▼               ▼
+                Oracle             SQL Server           TPC-DS
+                DIM_POLICYHOLDER   DIM_CLAIMANT         DIM_PARTY
 ```
+
+Division membership is driven by `division_distribution.csv`, loaded into the
+`PARTY_DIVISION_MAP` table. The MDM sync script joins against this map rather
+than hardcoding PARTY_KEY lists, so it scales automatically with the seed data.
 
 ---
 
-## 6. Conformed Policyholder Cross-Division Matrix
+## 6. Conformed Policyholder Cross-Division Distribution
 
-All 20 policyholders reside in Teradata (source of truth). Subsets appear in
-other divisions based on their business relationships.
+10,500 policyholders reside in Teradata (source of truth). Subsets appear in
+other divisions based on probabilistic assignment (seeded, deterministic):
 
-| PARTY_KEY | PARTY_REF | Name | Teradata | Oracle | SQL Server | TPC-DS |
-|---|---|---|---|---|---|---|
-| 100001 | AGS-0000001 | James Thompson | Y | Y | Y | Y |
-| 100002 | AGS-0000002 | Sarah Williams | Y | Y | Y | N |
-| 100003 | AGS-0000003 | David Brown | Y | Y | Y | Y |
-| 100004 | AGS-0000004 | Emma Jones | Y | Y | N | N |
-| 100005 | AGS-0000005 | Michael Taylor | Y | Y | Y | Y |
-| 100006 | AGS-0000006 | Helen Davies | Y | Y | Y | N |
-| 100007 | AGS-0000007 | Robert Wilson | Y | Y | N | N |
-| 100008 | AGS-0000008 | Catherine Evans | Y | Y | Y | N |
-| 100009 | AGS-0000009 | Andrew Roberts | Y | Y | Y | Y |
-| 100010 | AGS-0000010 | Laura Clark | Y | Y | Y | N |
-| 100011 | AGS-0000011 | Peter Lewis | Y | N | N | Y |
-| 100012 | AGS-0000012 | Susan Walker | Y | Y | Y | N |
-| 100013 | AGS-0000013 | Thomas Hall | Y | N | Y | N |
-| 100014 | AGS-0000014 | Rachel Young | Y | N | N | Y |
-| 100015 | AGS-0000015 | Daniel King | Y | Y | N | N |
-| 100016 | AGS-0000016 | Fiona Wright | Y | N | N | Y |
-| 100017 | AGS-0000017 | George Green | Y | Y | Y | N |
-| 100018 | AGS-0000018 | Victoria Adams | Y | N | N | N |
-| 100019 | AGS-0000019 | William Baker | Y | Y | N | Y |
-| 100020 | AGS-0000020 | Margaret Scott | Y | Y | Y | N |
-| **Totals** | | | **20** | **15** | **12** | **8** |
+| Division | Policyholders | % of Total |
+|---|---|---|
+| **Teradata** (Policy Admin — source of truth) | **10,500** | 100% |
+| **Oracle** (Premium Analytics) | **~7,875** | ~75% |
+| **SQL Server** (Claims & Billing) | **~5,250** | ~50% |
+| **TPC-DS** (Commercial Lines) | **~3,150** | ~30% |
 
 ### Overlap Summary
 
-- **4 policyholders** appear in ALL four divisions: Thompson, Brown, Taylor, Roberts
-- **8 policyholders** appear in exactly 3 divisions
-- **7 policyholders** appear in exactly 2 divisions
-- **1 policyholder** appears in only Teradata (policy admin only, no analytics/claims/commercial)
+| Overlap Band | Count | Description |
+|---|---|---|
+| All 4 divisions | ~1,186 | Appear in Teradata + Oracle + SQL Server + TPC-DS |
+| Exactly 3 divisions | ~4,319 | Appear in 3 of 4 platforms |
+| Exactly 2 divisions | ~4,079 | Appear in 2 of 4 platforms |
+| Teradata only | ~916 | Policy admin only, no analytics/claims/commercial |
+
+The full per-party distribution is recorded in
+`pandc-overlay/seed-data/division_distribution.csv` (10,500 rows), which is
+used by the Informatica MDM sync, Oracle external table loader, and SQL Server
+BULK INSERT scripts to filter each division's subset at load time.
 
 ---
 
@@ -245,12 +239,32 @@ each division's `pandc-seed-data/` subfolder by `assemble.sh`.
 
 | File | Records | Key Entity |
 |---|---|---|
-| `party_seed.csv` | 20 | Conformed policyholders |
-| `policy_seed.csv` | 25 | Policies (Motor/Home/Travel/Pet) |
-| `broker_seed.csv` | 5 | Brokers and affinity partners |
-| `claim_seed.csv` | 12 | Claims across LOBs |
-| `claim_transaction_seed.csv` | 30 | Reserves, payments, recoveries |
-| `vehicle_seed.csv` | 10 | Motor insured objects |
-| `property_seed.csv` | 8 | Home insured objects |
-| `billing_seed.csv` | 12 | Billing accounts |
-| `instalment_seed.csv` | 16 | Monthly instalments |
+| `party_seed.csv` | 10,500 | Conformed policyholders |
+| `policy_seed.csv` | 15,662 | Policies (Motor/Home/Travel/Pet) |
+| `broker_seed.csv` | 50 | Brokers and affinity partners |
+| `claim_seed.csv` | 4,179 | Claims across LOBs |
+| `claim_transaction_seed.csv` | 11,331 | Reserves, payments, recoveries, expenses |
+| `vehicle_seed.csv` | 5,705 | Motor insured objects |
+| `property_seed.csv` | 4,675 | Home insured objects |
+| `billing_seed.csv` | 15,662 | Billing accounts |
+| `instalment_seed.csv` | 113,135 | Monthly instalments |
+| `division_distribution.csv` | 10,500 | Per-party division membership flags |
+
+### Data Generation
+
+Seed data is generated deterministically by `scripts/generate_seed_data.py`
+(seeded random, reproducible). To regenerate:
+
+```bash
+python3 scripts/generate_seed_data.py
+```
+
+Key generation parameters:
+- 10,500 policyholders with realistic UK names, addresses, postcodes, NI numbers
+- ~1.5 policies per policyholder (60% have 1, 30% have 2, 10% have 3)
+- Product mix: Motor 40%, Home 30%, Travel 15%, Pet 15%
+- Channel mix: Broker 35%, PCW 30%, Direct 20%, Affinity 15%
+- 30% claim rate on non-cancelled policies
+- ~2.7 transactions per claim (reserve + 1-3 payments + optional expense/recovery)
+- 65% monthly / 35% annual payment plans
+- 50 brokers (BROKER, AFFINITY, MGA types)

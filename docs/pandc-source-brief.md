@@ -21,9 +21,10 @@ source-system landscape** representing a UK personal-lines insurer.
    - TPC-DS → Commercial Lines & Affinity Partnerships
    - Informatica → MDM & Party Synchronisation
 
-3. **Conformed policyholder.** A deterministic set of 20 UK policyholders
-   (stable `PARTY_KEY` 100001-100020) threads across all divisions. The
+3. **Conformed policyholder.** A deterministic set of 10,500 UK policyholders
+   (stable `PARTY_KEY` 100001-110500) threads across all divisions. The
    same people appear in multiple systems with consistent attributes.
+   Division membership is recorded in `division_distribution.csv`.
 
 4. **P&C overlay architecture.** P&C scripts and seed data are committed in
    `pandc-overlay/` and applied to division folders by `assemble.sh` after

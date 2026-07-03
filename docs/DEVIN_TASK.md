@@ -35,9 +35,10 @@ There is no target/migration layer.
 
 ### Conformed Policyholder
 
-A deterministic set of 20 UK policyholders (stable `PARTY_KEY`) threads across
-all divisions. See `docs/pandc-source-mappings.md` §6 for the cross-division
-matrix showing which policyholders appear in which systems.
+A deterministic set of 10,500 UK policyholders (stable `PARTY_KEY` 100001-110500)
+threads across all divisions. See `docs/pandc-source-mappings.md` §6 for the
+cross-division distribution and `pandc-overlay/seed-data/division_distribution.csv`
+for per-party membership flags.
 
 ### Key Documents
 
