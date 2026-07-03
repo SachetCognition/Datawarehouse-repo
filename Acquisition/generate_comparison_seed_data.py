@@ -20,8 +20,7 @@ from datetime import date, datetime, timedelta
 SEED = 43  # Different seed from P&C generator (SEED=42) for distinct data
 random.seed(SEED)
 
-OUT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                       "pandc-overlay", "comparison-seed-data")
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seed-data")
 
 # --- Reference data pools ---
 
@@ -304,7 +303,8 @@ def main():
     print(f"Generating InsureCompare seed data ({NUM_CUSTOMERS} customers)...")
 
     # ========== Read P&C party_seed.csv for dedup overlap ==========
-    pandc_seed_dir = os.path.join(os.path.dirname(OUT_DIR), "seed-data")
+    pandc_seed_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                  "pandc-overlay", "seed-data")
     pandc_parties = []
     pandc_party_path = os.path.join(pandc_seed_dir, "party_seed.csv")
     if os.path.exists(pandc_party_path):
