@@ -115,6 +115,40 @@ CREATE TABLE #claim_staging (
     FAULT_STATUS       VARCHAR(15)
 );
 
+CREATE TABLE #claim_txn_staging (
+    TXN_KEY            INT,
+    CLAIM_KEY          INT,
+    TXN_TYPE           VARCHAR(10),
+    TXN_DATE           VARCHAR(10),
+    TXN_AMOUNT         DECIMAL(12,2),
+    PAYEE_NAME         VARCHAR(100),
+    PAYMENT_METHOD     VARCHAR(10)
+);
+
+CREATE TABLE #billing_staging (
+    BILLING_ACCOUNT_KEY INT,
+    POLICY_KEY          INT,
+    PARTY_KEY           INT,
+    PAYMENT_PLAN        VARCHAR(10),
+    TOTAL_PREMIUM       DECIMAL(10,2),
+    DEPOSIT_AMOUNT      DECIMAL(10,2),
+    INSTALMENT_AMOUNT   DECIMAL(10,2),
+    NUM_INSTALMENTS     INT,
+    BILLING_STATUS      VARCHAR(10),
+    DD_MANDATE_REF      VARCHAR(40)
+);
+
+CREATE TABLE #instalment_staging (
+    INSTALMENT_KEY      INT,
+    BILLING_ACCOUNT_KEY INT,
+    INSTALMENT_NUMBER   INT,
+    DUE_DATE            VARCHAR(10),
+    AMOUNT_DUE          DECIMAL(10,2),
+    AMOUNT_PAID         DECIMAL(10,2),
+    PAID_DATE           VARCHAR(10),
+    STATUS              VARCHAR(10)
+);
+
 -- ============================================================================
 -- BULK INSERT from CSV seed files
 -- ============================================================================
@@ -154,6 +188,36 @@ WITH (
 PRINT 'Loading claim_seed.csv into staging...';
 BULK INSERT #claim_staging
 FROM '$(SEED_DATA_DIR)\claim_seed.csv'
+WITH (
+    FIRSTROW = 2,
+    FIELDTERMINATOR = ',',
+    ROWTERMINATOR = '\n',
+    TABLOCK
+);
+
+PRINT 'Loading claim_transaction_seed.csv into staging...';
+BULK INSERT #claim_txn_staging
+FROM '$(SEED_DATA_DIR)\claim_transaction_seed.csv'
+WITH (
+    FIRSTROW = 2,
+    FIELDTERMINATOR = ',',
+    ROWTERMINATOR = '\n',
+    TABLOCK
+);
+
+PRINT 'Loading billing_seed.csv into staging...';
+BULK INSERT #billing_staging
+FROM '$(SEED_DATA_DIR)\billing_seed.csv'
+WITH (
+    FIRSTROW = 2,
+    FIELDTERMINATOR = ',',
+    ROWTERMINATOR = '\n',
+    TABLOCK
+);
+
+PRINT 'Loading instalment_seed.csv into staging...';
+BULK INSERT #instalment_staging
+FROM '$(SEED_DATA_DIR)\instalment_seed.csv'
 WITH (
     FIRSTROW = 2,
     FIELDTERMINATOR = ',',
@@ -220,6 +284,111 @@ WHERE
     d.SQLSERVER = 'Y';
 
 -- ============================================================================
+-- CLAIM (claims belonging to SQL Server policyholders)
+-- ============================================================================
+
+PRINT 'Loading CLAIM (claims for SQL Server policyholders)...';
+
+TRUNCATE TABLE [claims].[CLAIM_TRANSACTION];
+TRUNCATE TABLE [claims].[CLAIM];
+
+INSERT INTO [claims].[CLAIM]
+    ([CLAIM_KEY],[CLAIM_NUMBER],[POLICY_KEY],[PARTY_KEY],[PERIL_CODE],
+     [DATE_OF_LOSS],[DATE_REPORTED],[CLAIM_STATUS],[LOSS_DESCRIPTION],
+     [TOTAL_INCURRED],[FAULT_STATUS])
+SELECT
+    cs.CLAIM_KEY,
+    cs.CLAIM_NUMBER,
+    cs.POLICY_KEY,
+    cs.PARTY_KEY,
+    cs.PERIL_CODE,
+    CAST(cs.DATE_OF_LOSS AS DATE),
+    CAST(cs.DATE_REPORTED AS DATE),
+    cs.CLAIM_STATUS,
+    cs.LOSS_DESCRIPTION,
+    cs.TOTAL_INCURRED,
+    cs.FAULT_STATUS
+FROM
+    #claim_staging cs
+    INNER JOIN #division_dist d ON cs.PARTY_KEY = d.PARTY_KEY
+WHERE
+    d.SQLSERVER = 'Y';
+
+-- ============================================================================
+-- CLAIM_TRANSACTION (transactions for SQL Server claims)
+-- ============================================================================
+
+PRINT 'Loading CLAIM_TRANSACTION (transactions for SQL Server claims)...';
+
+INSERT INTO [claims].[CLAIM_TRANSACTION]
+    ([TXN_KEY],[CLAIM_KEY],[TXN_TYPE],[TXN_DATE],[TXN_AMOUNT],
+     [PAYEE_NAME],[PAYMENT_METHOD])
+SELECT
+    ct.TXN_KEY,
+    ct.CLAIM_KEY,
+    ct.TXN_TYPE,
+    CAST(ct.TXN_DATE AS DATE),
+    ct.TXN_AMOUNT,
+    ct.PAYEE_NAME,
+    ct.PAYMENT_METHOD
+FROM
+    #claim_txn_staging ct
+    INNER JOIN [claims].[CLAIM] c ON ct.CLAIM_KEY = c.CLAIM_KEY;
+
+-- ============================================================================
+-- BILLING_ACCOUNT (billing for SQL Server policyholders)
+-- ============================================================================
+
+PRINT 'Loading BILLING_ACCOUNT (billing for SQL Server policyholders)...';
+
+TRUNCATE TABLE [billing].[INSTALMENT];
+TRUNCATE TABLE [billing].[BILLING_ACCOUNT];
+
+INSERT INTO [billing].[BILLING_ACCOUNT]
+    ([BILLING_ACCOUNT_KEY],[POLICY_KEY],[PARTY_KEY],[PAYMENT_PLAN],
+     [TOTAL_PREMIUM],[DEPOSIT_AMOUNT],[INSTALMENT_AMOUNT],
+     [NUM_INSTALMENTS],[BILLING_STATUS],[DD_MANDATE_REF])
+SELECT
+    bs.BILLING_ACCOUNT_KEY,
+    bs.POLICY_KEY,
+    bs.PARTY_KEY,
+    bs.PAYMENT_PLAN,
+    bs.TOTAL_PREMIUM,
+    bs.DEPOSIT_AMOUNT,
+    bs.INSTALMENT_AMOUNT,
+    bs.NUM_INSTALMENTS,
+    bs.BILLING_STATUS,
+    bs.DD_MANDATE_REF
+FROM
+    #billing_staging bs
+    INNER JOIN #division_dist d ON bs.PARTY_KEY = d.PARTY_KEY
+WHERE
+    d.SQLSERVER = 'Y';
+
+-- ============================================================================
+-- INSTALMENT (instalments for SQL Server billing accounts)
+-- ============================================================================
+
+PRINT 'Loading INSTALMENT (instalments for SQL Server billing accounts)...';
+
+INSERT INTO [billing].[INSTALMENT]
+    ([INSTALMENT_KEY],[BILLING_ACCOUNT_KEY],[INSTALMENT_NUMBER],
+     [DUE_DATE],[AMOUNT_DUE],[AMOUNT_PAID],[PAID_DATE],[STATUS])
+SELECT
+    ist.INSTALMENT_KEY,
+    ist.BILLING_ACCOUNT_KEY,
+    ist.INSTALMENT_NUMBER,
+    CAST(ist.DUE_DATE AS DATE),
+    ist.AMOUNT_DUE,
+    ist.AMOUNT_PAID,
+    CAST(NULLIF(ist.PAID_DATE, '') AS DATE),
+    ist.STATUS
+FROM
+    #instalment_staging ist
+    INNER JOIN [billing].[BILLING_ACCOUNT] ba
+        ON ist.BILLING_ACCOUNT_KEY = ba.BILLING_ACCOUNT_KEY;
+
+-- ============================================================================
 -- Clean up staging tables
 -- ============================================================================
 
@@ -227,15 +396,15 @@ DROP TABLE #party_staging;
 DROP TABLE #division_dist;
 DROP TABLE #policy_staging;
 DROP TABLE #claim_staging;
-
--- ============================================================================
--- Execute seed data procedures
--- ============================================================================
-
-EXEC [claims].[usp_LoadClaimSeedData];
-EXEC [billing].[usp_LoadBillingSeedData];
+DROP TABLE #claim_txn_staging;
+DROP TABLE #billing_staging;
+DROP TABLE #instalment_staging;
 
 PRINT 'All P&C Claims & Billing seed data loaded successfully.'
 PRINT 'Policyholders (DIM_CLAIMANT): ~5,250'
 PRINT 'Policies (POLICY_HEADER): filtered to SQL Server subset'
+PRINT 'Claims: filtered to SQL Server subset'
+PRINT 'Claim transactions: filtered to SQL Server claims'
+PRINT 'Billing accounts: filtered to SQL Server subset'
+PRINT 'Instalments: filtered to SQL Server billing accounts'
 GO
