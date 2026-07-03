@@ -60,7 +60,9 @@ After assembly each division folder contains the original sample objects
 - `informatica/` — Informatica/BTEQ orchestration (retained) **plus** P&C
   Party MDM sync script (`pandc_party_mdm_sync.bteq`) that synchronises
   conformed PARTY_KEY across all divisions
-- `pandc-overlay/` — committed P&C scripts and seed data (applied by assemble.sh)
+- `pandc-overlay/` — **source of truth** for all P&C scripts and seed data.
+  `assemble.sh` copies these into division folders after cloning the sample repos.
+  Edit P&C content here, not in the division folders (overlay overwrites on re-run)
 - `lakebridge-fixtures/` — Databricks Lakebridge dialect translation fixtures
 - `docs/` — domain model, mapping matrix, task briefs
 

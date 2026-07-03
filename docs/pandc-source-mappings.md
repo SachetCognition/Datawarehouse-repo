@@ -232,9 +232,9 @@ other divisions based on their business relationships.
 ### Overlap Summary
 
 - **4 policyholders** appear in ALL four divisions: Thompson, Brown, Taylor, Roberts
-- **3 policyholders** appear in exactly 3 divisions
+- **8 policyholders** appear in exactly 3 divisions
 - **7 policyholders** appear in exactly 2 divisions
-- **6 policyholders** appear in only Teradata (policy admin only, no analytics/claims/commercial)
+- **1 policyholder** appears in only Teradata (policy admin only, no analytics/claims/commercial)
 
 ---
 
