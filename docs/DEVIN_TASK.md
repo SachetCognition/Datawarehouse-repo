@@ -32,6 +32,8 @@ There is no target/migration layer.
 | Claims & Billing | SQL Server 2019 | `sqlserver/` | Claim, ClaimTransaction, Billing, Instalment |
 | Commercial Lines & Affinity | TPC-DS/Netezza | `tpcds-kit/` | Commercial premium/claims facts |
 | MDM & Party Sync | Informatica | `informatica/` | Conformed PARTY synchronisation |
+| InsureCompare Operational | SQL Server 2019 | `comparison-sqlserver/` | Quote journeys, conversions, sessions, rewards |
+| InsureCompare Analytics | Snowflake | `comparison-snowflake/` | Funnel metrics, provider perf, ML features |
 
 ### Conformed Policyholder
 
@@ -40,10 +42,19 @@ threads across all divisions. See `docs/pandc-source-mappings.md` §6 for the
 cross-division distribution and `pandc-overlay/seed-data/division_distribution.csv`
 for per-party membership flags.
 
+### InsureCompare Acquisition
+
+The estate also includes **InsureCompare**, a digital-first insurance comparison
+platform acquired by the P&C insurer group. It runs on SQL Server (operational) +
+Snowflake (analytics) and brings 15,000 customers, of which ~2,100 overlap with
+existing P&C policyholders (matched via conformed `PARTY_KEY`).
+
 ### Key Documents
 
 - `docs/pandc-model.md` — canonical P&C domain model
 - `docs/pandc-source-mappings.md` — cross-system mapping matrix
+- `docs/comparison-platform-model.md` — InsureCompare domain model
+- `docs/comparison-platform-mappings.md` — cross-estate dedup mapping
 - `docs/ESTATE_INVENTORY.md` — original estate inventory
 
 ## Phases 2-4 (Future — Not In Scope)
@@ -80,6 +91,9 @@ for per-party membership flags.
 - [x] Deterministic seed data (`pandc-overlay/seed-data/`)
 - [x] Updated `assemble.sh` to apply P&C overlay after cloning
 - [x] Updated `informatica/` with Party MDM sync flow
+- [x] InsureCompare comparison platform (SQL Server + Snowflake)
+- [x] InsureCompare seed data (15,000 customers, 200k quotes, 50k sessions)
+- [x] Cross-estate dedup mapping (`docs/comparison-platform-mappings.md`)
 
 ## Reference Materials
 
