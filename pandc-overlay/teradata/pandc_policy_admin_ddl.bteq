@@ -4,7 +4,7 @@
 --  pandc_policy_admin_ddl.bteq
 --  P&C Insurance Personal Lines Policy Administration
 --  Division: Teradata (Policy Admin)
---  Modelled on: Ageas UK personal lines
+--  Modelled on: UK personal lines insurer
 --
 --  Creates the core policy administration tables in Teradata dialect.
 --  PARTY_KEY is the conformed key linking to all other divisions.

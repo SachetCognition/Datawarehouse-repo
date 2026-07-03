@@ -3,7 +3,7 @@
 --
 -- P&C Insurance Commercial Lines & Affinity Partnerships
 -- Division: TPC-DS (Commercial Lines)
--- Modelled on: Ageas UK commercial/affinity products
+-- Modelled on: UK commercial/affinity insurance products
 --
 -- Repurposes TPC-DS facts/dims as commercial premium & claims facts.
 -- Keeps multi-dialect template style (ANSI SQL with dialect hints).

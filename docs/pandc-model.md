@@ -1,10 +1,10 @@
-# P&C Insurance Domain Model — Ageas UK Personal Lines
+# P&C Insurance Domain Model — UK Personal Lines
 
 ## Overview
 
 This document defines the canonical Property & Casualty (P&C) insurance domain
 model used across all source divisions. The model is based on a personal-lines
-UK insurer (modelled on Ageas UK) writing **Motor, Home, Travel, and Pet**
+UK personal-lines insurer writing **Motor, Home, Travel, and Pet**
 products, distributed through **brokers, affinity partners, and
 price-comparison websites (PCWs)**.
 

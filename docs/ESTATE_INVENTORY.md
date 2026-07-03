@@ -1,4 +1,4 @@
-# P&C Insurance Estate Inventory — Ageas UK Model
+# P&C Insurance Estate Inventory
 
 ## Division Overview
 

@@ -4,7 +4,7 @@
 
 The assembled data warehouse estate has been re-cast from a generic
 "Meridian Financial Group" scenario to a **Property & Casualty insurance
-source-system landscape** modelled on **Ageas UK** personal lines.
+source-system landscape** representing a UK personal-lines insurer.
 
 ### What Changed
 

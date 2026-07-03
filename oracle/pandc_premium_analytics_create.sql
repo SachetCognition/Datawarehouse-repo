@@ -3,7 +3,7 @@ rem  pandc_premium_analytics_create.sql
 rem
 rem  P&C Insurance Premium & Renewals Analytics — Star Schema
 rem  Division: Oracle (Premium Analytics)
-rem  Modelled on: Ageas UK personal lines
+rem  Modelled on: UK personal lines insurer
 rem
 rem  Maps from Oracle SH sample schema:
 rem    SALES        -> FACT_PREMIUM_BOOKING

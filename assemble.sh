@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # assemble.sh — builds the P&C insurance data estate from public sources.
-# Re-cast as Ageas UK personal lines (Motor, Home, Travel, Pet).
+# Re-cast as a UK P&C insurer: personal lines (Motor, Home, Travel, Pet).
 # Safe to re-run: it wipes and repopulates the content folders each time.
 #
 set -uo pipefail

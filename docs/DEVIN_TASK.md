@@ -1,9 +1,9 @@
-# Task Brief — P&C Insurance Source Estate (Ageas UK Model)
+# Task Brief — P&C Insurance Source Estate
 
 ## Background
 
 The data estate has been **re-cast as a Property & Casualty insurer** modelled
-on Ageas UK, writing personal lines (Motor, Home, Travel, Pet) distributed
+as a UK personal-lines insurer writing Motor, Home, Travel, and Pet, distributed
 through brokers, affinity partners, and price-comparison websites (PCWs).
 
 This is a **source-only** estate. Each division folder represents a distinct

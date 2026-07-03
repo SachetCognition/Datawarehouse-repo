@@ -3,7 +3,7 @@
  *
  *  P&C Insurance Claims & Billing — T-SQL DDL
  *  Division: SQL Server (Claims + Billing)
- *  Modelled on: Ageas UK personal lines
+ *  Modelled on: UK personal lines insurer
  *
  *  Re-casts WideWorldImporters / CEDS objects as:
  *    CLAIM, CLAIM_TRANSACTION, RESERVE, PAYMENT

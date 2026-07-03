@@ -1,9 +1,9 @@
-# P&C Insurance Source Data Estate — Ageas UK Model
+# P&C Insurance Source Data Estate
 
 A synthetic **Property & Casualty insurance source-system landscape** assembled
 from public open-source repos, re-cast to represent a UK personal-lines insurer
-(modelled on **Ageas UK**) writing Motor, Home, Travel, and Pet products,
-distributed through brokers, affinity partners, and price-comparison websites.
+writing Motor, Home, Travel, and Pet products, distributed through brokers,
+affinity partners, and price-comparison websites.
 
 > **Source-only estate.** This repo models the messy reality of a multi-platform
 > insurer's source systems. There is no target/migration layer — each division
@@ -11,7 +11,7 @@ distributed through brokers, affinity partners, and price-comparison websites.
 
 ## The scenario
 
-Fictional insurer **Ageas UK (P&C)** operates on multiple legacy platforms
+A fictional **UK P&C insurer** operates on multiple legacy platforms
 acquired through growth and M&A. A **conformed policyholder** (`PARTY_KEY`)
 threads across all divisions so the same person can appear as a policyholder
 in one system, a claimant in another, and a premium record in a third.
