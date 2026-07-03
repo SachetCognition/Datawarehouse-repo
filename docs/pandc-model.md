@@ -38,11 +38,14 @@ that cross-system joins are meaningful.
 Each seeded policyholder is assigned to one or more divisions so that
 the same person appears in multiple source systems:
 
-- **All 20 policyholders** appear in the Teradata Policy Admin system
-- **15 of 20** have premium bookings in Oracle
-- **12 of 20** have at least one claim in SQL Server
-- **8 of 20** appear in the TPC-DS Commercial Lines affinity system
-- The Informatica MDM feed synchronises the full set of 20
+- **All 10,500 policyholders** appear in the Teradata Policy Admin system
+- **~7,875** (~75%) have premium bookings in Oracle
+- **~5,250** (~50%) have claims/billing records in SQL Server
+- **~3,150** (~30%) appear in the TPC-DS Commercial Lines affinity system
+- The Informatica MDM feed synchronises the full set of 10,500
+
+Division membership is recorded in `pandc-overlay/seed-data/division_distribution.csv`
+and is deterministic (seeded random assignment, reproducible across runs).
 
 ---
 

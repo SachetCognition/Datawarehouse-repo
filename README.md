@@ -68,21 +68,38 @@ After assembly each division folder contains the original sample objects
 
 ## Conformed policyholder
 
-20 deterministic, seeded UK policyholders are shared across divisions:
+10,500 deterministic, seeded UK policyholders are shared across divisions:
 
-- **All 20** in Teradata (Policy Admin — source of truth)
-- **15** in Oracle (Premium Analytics)
-- **12** in SQL Server (Claims & Billing)
-- **8** in TPC-DS (Commercial Lines)
+- **All 10,500** in Teradata (Policy Admin — source of truth)
+- **~7,875** in Oracle (Premium Analytics)
+- **~5,250** in SQL Server (Claims & Billing)
+- **~3,150** in TPC-DS (Commercial Lines)
 
 Overlap breakdown:
 
-- **4** appear in all four divisions (Thompson, Brown, Taylor, Roberts)
-- **8** appear in exactly 3 divisions
-- **7** appear in exactly 2 divisions
-- **1** appears in Teradata only (policy admin, no analytics/claims/commercial)
+- **~1,186** appear in all four divisions
+- **~4,319** appear in exactly 3 divisions
+- **~4,079** appear in exactly 2 divisions
+- **~916** appear in Teradata only (policy admin, no analytics/claims/commercial)
 
-See `docs/pandc-source-mappings.md` §6 for the full cross-division matrix.
+See `docs/pandc-source-mappings.md` §6 for the full cross-division distribution
+and `pandc-overlay/seed-data/division_distribution.csv` for per-party membership.
+
+## Seed data volumes
+
+| Entity | Records |
+|---|---|
+| Policyholders | 10,500 |
+| Policies | 15,662 |
+| Brokers | 50 |
+| Claims | 4,179 |
+| Claim transactions | 11,331 |
+| Vehicles (Motor) | 5,705 |
+| Properties (Home) | 4,675 |
+| Billing accounts | 15,662 |
+| Instalments | 113,135 |
+
+Seed data is generated deterministically by `scripts/generate_seed_data.py`.
 
 ## Source repos (all public)
 
