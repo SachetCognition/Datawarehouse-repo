@@ -253,66 +253,16 @@ GO
 -- Stored procedures (SSIS-style patterns)
 -- ============================================================================
 
+-- NOTE: usp_LoadClaimSeedData and usp_LoadBillingSeedData are retained as
+-- empty stubs for SSIS pattern compatibility. At scale (10k+), claims,
+-- transactions, billing, and instalments are loaded directly from CSV
+-- in pandc_seed_reference_data.sql via BULK INSERT + INSERT...SELECT.
+
 CREATE OR ALTER PROCEDURE [claims].[usp_LoadClaimSeedData]
 AS
 BEGIN
     SET NOCOUNT ON;
-
-    -- Truncate and reload (SSIS full-refresh pattern)
-    TRUNCATE TABLE [claims].[CLAIM_TRANSACTION];
-    TRUNCATE TABLE [claims].[CLAIM];
-
-    -- Claims seed data (12 of 20 conformed policyholders have claims)
-    INSERT INTO [claims].[CLAIM] ([CLAIM_KEY],[CLAIM_NUMBER],[POLICY_KEY],[PARTY_KEY],[PERIL_CODE],[DATE_OF_LOSS],[DATE_REPORTED],[CLAIM_STATUS],[LOSS_DESCRIPTION],[TOTAL_INCURRED],[FAULT_STATUS])
-    VALUES
-        (400001,'CLM-000001',200001,100001,'ACC','2023-06-12','2023-06-13','CLOSED','Rear-end collision at roundabout in Bristol city centre',3250.00,'NON_FAULT'),
-        (400002,'CLM-000002',200003,100003,'THEFT','2023-08-05','2023-08-06','CLOSED','Vehicle stolen from driveway overnight',12500.00,'AT_FAULT'),
-        (400003,'CLM-000003',200002,100002,'FLOOD','2023-10-20','2023-10-21','OPEN','Ground floor flooding due to Storm Babet',8750.00,'AT_FAULT'),
-        (400004,'CLM-000004',200008,100008,'ACC','2023-04-15','2023-04-15','CLOSED','Multi-vehicle pile-up on M62',5200.00,'SPLIT'),
-        (400005,'CLM-000005',200010,100010,'WS','2023-07-30','2023-07-31','CLOSED','Windscreen crack from stone chip on A34',285.00,'AT_FAULT'),
-        (400006,'CLM-000006',200005,100005,'ACC','2023-11-22','2023-11-23','OPEN','Side impact at T-junction',4100.00,'NON_FAULT'),
-        (400007,'CLM-000007',200006,100006,'FIRE','2023-09-14','2023-09-14','CLOSED','Kitchen fire caused by faulty appliance',15200.00,'AT_FAULT'),
-        (400008,'CLM-000008',200012,100012,'THEFT','2023-12-01','2023-12-02','OPEN','Burglary - jewellery and electronics stolen',6800.00,'AT_FAULT'),
-        (400009,'CLM-000009',200017,100017,'ACC','2023-05-08','2023-05-09','CLOSED','Reversing collision in car park',1850.00,'AT_FAULT'),
-        (400010,'CLM-000010',200020,100020,'LIAB','2023-03-28','2023-03-30','CLOSED','Third-party personal injury claim from pedestrian',22000.00,'AT_FAULT'),
-        (400011,'CLM-000011',200009,100009,'WS','2023-11-15','2023-11-16','OPEN','Storm damage to roof tiles and guttering',3400.00,'AT_FAULT'),
-        (400012,'CLM-000012',200013,100013,'ACC','2023-04-22','2023-04-23','VOID','Claim withdrawn - no damage found on inspection',0.00,'AT_FAULT');
-
-    -- Claim transactions
-    INSERT INTO [claims].[CLAIM_TRANSACTION] ([TXN_KEY],[CLAIM_KEY],[TXN_TYPE],[TXN_DATE],[TXN_AMOUNT],[PAYEE_NAME],[PAYMENT_METHOD])
-    VALUES
-        (500001,400001,'RESERVE','2023-06-13',5000.00,NULL,NULL),
-        (500002,400001,'PAYMENT','2023-07-10',2800.00,'Bristol Auto Repairs Ltd','BACS'),
-        (500003,400001,'RECOVERY','2023-08-15',-2800.00,'Third Party Insurer','BACS'),
-        (500004,400001,'PAYMENT','2023-07-15',450.00,'Enterprise Rent-A-Car','BACS'),
-        (500005,400002,'RESERVE','2023-08-06',15000.00,NULL,NULL),
-        (500006,400002,'PAYMENT','2023-09-01',12500.00,'James Thompson (policyholder)','BACS'),
-        (500007,400003,'RESERVE','2023-10-21',12000.00,NULL,NULL),
-        (500008,400003,'PAYMENT','2023-11-15',4500.00,'FloodDry Restoration Services','BACS'),
-        (500009,400003,'PAYMENT','2023-12-10',3200.00,'B&Q Building Supplies','CHEQUE'),
-        (500010,400003,'EXPENSE','2023-10-25',1050.00,'Loss Adjuster Services UK','BACS'),
-        (500011,400004,'RESERVE','2023-04-15',8000.00,NULL,NULL),
-        (500012,400004,'PAYMENT','2023-05-20',4800.00,'Merseyside Motors','BACS'),
-        (500013,400004,'EXPENSE','2023-04-20',400.00,'Independent Assessors Ltd','BACS'),
-        (500014,400005,'RESERVE','2023-07-31',350.00,NULL,NULL),
-        (500015,400005,'PAYMENT','2023-08-05',285.00,'Autoglass Ltd','BACS'),
-        (500016,400006,'RESERVE','2023-11-23',6000.00,NULL,NULL),
-        (500017,400006,'PAYMENT','2023-12-15',2500.00,'Glasgow Vehicle Repairs','BACS'),
-        (500018,400007,'RESERVE','2023-09-14',20000.00,NULL,NULL),
-        (500019,400007,'PAYMENT','2023-10-10',12000.00,'Cardiff Fire Restoration Ltd','BACS'),
-        (500020,400007,'PAYMENT','2023-11-05',3200.00,'Temporary Accommodation Services','BACS'),
-        (500021,400008,'RESERVE','2023-12-02',10000.00,NULL,NULL),
-        (500022,400008,'PAYMENT','2024-01-10',4500.00,'Susan Walker (policyholder)','BACS'),
-        (500023,400009,'RESERVE','2023-05-09',3000.00,NULL,NULL),
-        (500024,400009,'PAYMENT','2023-06-01',1850.00,'Exeter Car Care','CHEQUE'),
-        (500025,400010,'RESERVE','2023-03-30',30000.00,NULL,NULL),
-        (500026,400010,'PAYMENT','2023-06-15',18000.00,'Claimant Solicitors LLP','BACS'),
-        (500027,400010,'EXPENSE','2023-04-10',2500.00,'Medical Experts Panel','BACS'),
-        (500028,400010,'PAYMENT','2023-07-20',1500.00,'Rehabilitation Services UK','BACS'),
-        (500029,400011,'RESERVE','2023-11-16',5000.00,NULL,NULL),
-        (500030,400011,'PAYMENT','2023-12-20',2200.00,'RoofRight Contractors','BACS');
-
-    PRINT 'Claims seed data loaded: 12 claims, 30 transactions';
+    PRINT 'DEPRECATED: Claims seed data is now loaded from CSV by pandc_seed_reference_data.sql';
 END
 GO
 
@@ -320,47 +270,7 @@ CREATE OR ALTER PROCEDURE [billing].[usp_LoadBillingSeedData]
 AS
 BEGIN
     SET NOCOUNT ON;
-
-    TRUNCATE TABLE [billing].[INSTALMENT];
-    TRUNCATE TABLE [billing].[BILLING_ACCOUNT];
-
-    INSERT INTO [billing].[BILLING_ACCOUNT]
-        ([BILLING_ACCOUNT_KEY],[POLICY_KEY],[PARTY_KEY],[PAYMENT_PLAN],[TOTAL_PREMIUM],[DEPOSIT_AMOUNT],[INSTALMENT_AMOUNT],[NUM_INSTALMENTS],[BILLING_STATUS],[DD_MANDATE_REF])
-    VALUES
-        (800001,200001,100001,'MONTHLY',543.76,54.38,44.49,11,'CURRENT','DDM-20230115-001'),
-        (800002,200002,100002,'ANNUAL',358.40,358.40,0.00,1,'PAID_UP',NULL),
-        (800003,200003,100003,'MONTHLY',686.28,68.63,56.15,11,'CURRENT','DDM-20230310-003'),
-        (800004,200004,100004,'ANNUAL',100.79,100.79,0.00,1,'PAID_UP',NULL),
-        (800005,200005,100005,'MONTHLY',445.76,44.58,36.47,11,'CURRENT','DDM-20230120-005'),
-        (800006,200006,100006,'MONTHLY',509.88,50.99,41.72,11,'CURRENT','DDM-20230512-006'),
-        (800007,200007,100007,'ANNUAL',240.80,240.80,0.00,1,'PAID_UP',NULL),
-        (800008,200008,100008,'MONTHLY',812.34,81.23,66.46,11,'CURRENT','DDM-20230228-008'),
-        (800009,200009,100009,'ANNUAL',324.24,324.24,0.00,1,'PAID_UP',NULL),
-        (800010,200010,100010,'MONTHLY',607.71,60.77,49.72,11,'CURRENT','DDM-20230322-010'),
-        (800011,200012,100012,'MONTHLY',420.90,42.09,34.44,11,'CURRENT','DDM-20230910-012'),
-        (800012,200020,100020,'MONTHLY',652.29,65.23,53.37,11,'ARREARS','DDM-20230805-020');
-
-    INSERT INTO [billing].[INSTALMENT]
-        ([INSTALMENT_KEY],[BILLING_ACCOUNT_KEY],[INSTALMENT_NUMBER],[DUE_DATE],[AMOUNT_DUE],[AMOUNT_PAID],[PAID_DATE],[STATUS])
-    VALUES
-        (900001,800001,1,'2023-02-15',44.49,44.49,'2023-02-15','PAID'),
-        (900002,800001,2,'2023-03-15',44.49,44.49,'2023-03-15','PAID'),
-        (900003,800001,3,'2023-04-15',44.49,44.49,'2023-04-14','PAID'),
-        (900004,800001,4,'2023-05-15',44.49,44.49,'2023-05-15','PAID'),
-        (900005,800001,5,'2023-06-15',44.49,44.49,'2023-06-15','PAID'),
-        (900006,800001,6,'2023-07-15',44.49,44.49,'2023-07-14','PAID'),
-        (900007,800001,7,'2023-08-15',44.49,44.49,'2023-08-15','PAID'),
-        (900008,800001,8,'2023-09-15',44.49,44.49,'2023-09-15','PAID'),
-        (900009,800001,9,'2023-10-15',44.49,44.49,'2023-10-16','PAID'),
-        (900010,800001,10,'2023-11-15',44.49,44.49,'2023-11-15','PAID'),
-        (900011,800001,11,'2023-12-15',44.49,44.49,'2023-12-15','PAID'),
-        (900012,800012,1,'2023-09-05',53.37,53.37,'2023-09-05','PAID'),
-        (900013,800012,2,'2023-10-05',53.37,53.37,'2023-10-05','PAID'),
-        (900014,800012,3,'2023-11-05',53.37,53.37,'2023-11-06','PAID'),
-        (900015,800012,4,'2023-12-05',53.37,0.00,NULL,'MISSED'),
-        (900016,800012,5,'2024-01-05',53.37,0.00,NULL,'PENDING');
-
-    PRINT 'Billing seed data loaded: 12 accounts, 16 instalments';
+    PRINT 'DEPRECATED: Billing seed data is now loaded from CSV by pandc_seed_reference_data.sql';
 END
 GO
 
