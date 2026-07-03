@@ -1,0 +1,10 @@
+name: ExamplePipeline
+version: "1.0"
+steps:
+  - name: random_data
+    type: python
+    # Relative to tests/resources/ within the project.
+    extract_source: assessments/db_extract.py
+    mode: overwrite
+    frequency: daily
+    flag: active

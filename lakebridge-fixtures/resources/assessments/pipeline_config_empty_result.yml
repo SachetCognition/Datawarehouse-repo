@@ -1,0 +1,9 @@
+name: test_empty_result_pipeline
+version: 1.0
+steps:
+  - name: empty_result_step
+    type: sql
+    extract_source: resources/assessments/empty_resultset.sql
+    mode: overwrite
+    frequency: once
+    flag: active
