@@ -144,7 +144,27 @@ if [ -d "$OVERLAY_DIR" ]; then
     done
   fi
 
+  # InsureCompare comparison platform overlay (Acquisition folder)
+  ACQ_DIR="$ROOT/Acquisition"
+  for div in overlay-sqlserver overlay-snowflake; do
+    target="${div#overlay-}"  # strip "overlay-" prefix
+    if [ -d "$ACQ_DIR/$div" ]; then
+      mkdir -p "$ACQ_DIR/comparison-${target}"
+      log "  Overlaying Acquisition/comparison-${target}/ with InsureCompare scripts..."
+      cp -a "$ACQ_DIR/$div/"* "$ACQ_DIR/comparison-${target}/"
+    fi
+  done
+
+  if [ -d "$ACQ_DIR/seed-data" ]; then
+    log "  Distributing InsureCompare seed data..."
+    for div in comparison-sqlserver comparison-snowflake; do
+      mkdir -p "$ACQ_DIR/$div/seed-data"
+      cp -a "$ACQ_DIR/seed-data/"* "$ACQ_DIR/$div/seed-data/"
+    done
+  fi
+
   log "P&C overlay applied."
+  log "InsureCompare overlay applied."
 else
   warn "pandc-overlay/ directory not found — skipping P&C overlay."
 fi
@@ -157,6 +177,12 @@ for d in teradata oracle sqlserver informatica tpcds-kit lakebridge-fixtures; do
   n=$(find "$ROOT/$d" -type f 2>/dev/null | wc -l | tr -d ' ')
   printf '  %-22s %s files\n' "$d/" "$n"
 done
+for d in Acquisition/comparison-sqlserver Acquisition/comparison-snowflake; do
+  n=$(find "$ROOT/$d" -type f 2>/dev/null | wc -l | tr -d ' ')
+  printf '  %-22s %s files\n' "$d/" "$n"
+done
 log "Next: see docs/DEVIN_TASK.md for the task brief."
 log "P&C domain model: docs/pandc-model.md"
+log "InsureCompare model: Acquisition/comparison-platform-model.md"
 log "Cross-system mappings: docs/pandc-source-mappings.md"
+log "Cross-estate dedup: Acquisition/comparison-platform-mappings.md"
